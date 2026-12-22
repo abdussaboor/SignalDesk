@@ -1,0 +1,1985 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SignalDesk v1.4 — Manual-First Post Manager & Scheduler (@abdussaboor)</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'sans-serif']
+          },
+          colors: {
+            amberbrand: {
+              600: '#c2410c',
+              500: '#f59e0b'
+            },
+            tealbrand: {
+              700: '#0f766e',
+              500: '#14b8a6'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <!-- hash-wasm Argon2id (WebAssembly) -->
+  <script src="https://cdn.jsdelivr.net/npm/hash-wasm@4.12.0/dist/argon2.umd.min.js"></script>
+  <!-- Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.45); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(100, 116, 139, 0.7); }
+
+    /* Animated Login Screen Orbs & Grid */
+    @keyframes floatOrb {
+      0%, 100% { transform: translate(0, 0) scale(1); }
+      50% { transform: translate(30px, -24px) scale(1.08); }
+    }
+    @keyframes floatOrbAlt {
+      0%, 100% { transform: translate(0, 0) scale(1); }
+      50% { transform: translate(-28px, 22px) scale(1.06); }
+    }
+    .login-grid {
+      background-image: linear-gradient(rgba(148, 163, 184, 0.08) 1px, transparent 1px),
+                        linear-gradient(90deg, rgba(148, 163, 184, 0.08) 1px, transparent 1px);
+      background-size: 40px 40px;
+    }
+    .orb-1 { animation: floatOrb 12s ease-in-out infinite; }
+    .orb-2 { animation: floatOrbAlt 15s ease-in-out infinite; }
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-8px); }
+      40%, 80% { transform: translateX(8px); }
+    }
+    .shake { animation: shake 0.38s ease-in-out; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-[#0b1120] dark:text-slate-100 antialiased selection:bg-teal-500/20 selection:text-teal-800 dark:selection:text-teal-200">
+
+  <!-- ===================================================================== -->
+  <!-- FULL-SCREEN ANIMATED LOGIN GATE (Argon2id, No Default/Hint Password)   -->
+  <!-- ===================================================================== -->
+  <div id="loginGate" class="fixed inset-0 z-[100] flex items-center justify-center bg-[#070d18] text-slate-100 overflow-hidden p-4">
+    <div class="absolute inset-0 login-grid pointer-events-none"></div>
+    <div class="orb-1 absolute -top-24 -left-24 w-96 h-96 rounded-full bg-[#0f766e]/30 blur-3xl pointer-events-none"></div>
+    <div class="orb-2 absolute -bottom-24 -right-24 w-96 h-96 rounded-full bg-[#c2410c]/25 blur-3xl pointer-events-none"></div>
+
+    <div id="loginCard" class="relative w-full max-w-md rounded-3xl bg-[#0f172a]/90 backdrop-blur-xl border border-slate-700/70 shadow-2xl p-7 sm:p-8 space-y-6">
+      <div class="flex items-center gap-3.5">
+        <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#0f766e] to-[#c2410c] flex items-center justify-center text-white font-extrabold text-lg shadow-lg">
+          SD
+        </div>
+        <div>
+          <h1 class="text-xl font-extrabold tracking-tight text-white">SignalDesk <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-teal-500/15 text-teal-300 border border-teal-500/30 align-middle ml-1">v1.4</span></h1>
+          <p class="text-xs text-slate-400 mt-0.5">@abdussaboor • Local-First Executive Studio</p>
+        </div>
+      </div>
+
+      <!-- Mode A: First-Time Argon2id Passphrase Setup -->
+      <form id="setupForm" class="space-y-4 hidden" onsubmit="handleInitialSetup(event)">
+        <div class="p-3.5 rounded-2xl bg-teal-950/40 border border-teal-700/40 text-xs text-teal-200 leading-relaxed">
+          <strong>First-Time Local Setup:</strong> Create your passphrase to lock SignalDesk on this browser. Stored strictly as a salted <strong>Argon2id</strong> PHC hash (64 MiB, 3 iterations).
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1.5">New Passphrase (min. 10 characters)</label>
+          <div class="relative">
+            <input id="setupPass1" type="password" required minlength="10" autocomplete="new-password" placeholder="Enter a strong passphrase" class="w-full px-3.5 py-2.5 pr-10 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:border-[#14b8a6] focus:outline-none" />
+            <button type="button" onclick="togglePassVisibility('setupPass1')" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white text-xs cursor-pointer" title="Show/hide">👁</button>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1.5">Confirm Passphrase</label>
+          <div class="relative">
+            <input id="setupPass2" type="password" required minlength="10" autocomplete="new-password" placeholder="Re-enter passphrase" class="w-full px-3.5 py-2.5 pr-10 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:border-[#14b8a6] focus:outline-none" />
+            <button type="button" onclick="togglePassVisibility('setupPass2')" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white text-xs cursor-pointer" title="Show/hide">👁</button>
+          </div>
+        </div>
+        <div id="setupError" class="hidden text-xs font-semibold text-rose-400"></div>
+        <button id="setupSubmitBtn" type="submit" class="w-full py-2.5 rounded-xl bg-[#0f766e] hover:bg-[#14b8a6] hover:text-slate-950 text-white text-sm font-bold transition-colors shadow-lg cursor-pointer">
+          Set Passphrase &amp; Unlock
+        </button>
+      </form>
+
+      <!-- Mode B: Unlock Existing Argon2id Vault -->
+      <form id="loginForm" class="space-y-4 hidden" onsubmit="handleLoginSubmit(event)">
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1.5">Passphrase</label>
+          <div class="relative">
+            <input id="loginPass" type="password" required autocomplete="current-password" placeholder="Enter your passphrase to unlock" class="w-full px-3.5 py-2.5 pr-10 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:border-[#14b8a6] focus:outline-none" />
+            <button type="button" onclick="togglePassVisibility('loginPass')" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white text-xs cursor-pointer" title="Show/hide">👁</button>
+          </div>
+        </div>
+        <div id="loginError" class="hidden text-xs font-semibold text-rose-400"></div>
+        <button id="loginSubmitBtn" type="submit" class="w-full py-2.5 rounded-xl bg-[#0f766e] hover:bg-[#14b8a6] hover:text-slate-950 text-white text-sm font-bold transition-colors shadow-lg cursor-pointer">
+          Unlock SignalDesk
+        </button>
+      </form>
+
+      <div class="pt-3 border-t border-slate-800 flex items-center justify-between text-[11px] text-slate-400">
+        <span class="inline-flex items-center gap-1.5">
+          <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+          Argon2id (WASM)
+        </span>
+        <span>Zero external API calls</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MAIN APP SHELL                                                        -->
+  <!-- ===================================================================== -->
+  <div id="appShell" class="min-h-screen flex flex-col lg:flex-row hidden">
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="sidebarBackdrop" onclick="toggleMobileSidebar(false)" class="fixed inset-0 z-30 bg-slate-900/50 backdrop-blur-xs hidden lg:hidden"></div>
+
+    <!-- Left Sidebar -->
+    <aside id="sidebar" class="fixed lg:sticky top-0 left-0 z-40 h-screen w-64 shrink-0 bg-white dark:bg-[#0f172a] border-r border-slate-200 dark:border-slate-800 flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-out">
+      <div class="h-16 px-5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-[#0f766e] to-[#c2410c] flex items-center justify-center text-white font-extrabold text-sm shadow-sm">
+            SD
+          </div>
+          <div>
+            <div class="text-sm font-extrabold tracking-tight text-slate-900 dark:text-white leading-none">SignalDesk</div>
+            <div id="sidebarHandle" class="text-[11px] font-medium text-[#0f766e] dark:text-[#14b8a6] mt-1">@abdussaboor • v1.4</div>
+          </div>
+        </div>
+        <button onclick="toggleMobileSidebar(false)" class="lg:hidden p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="Close sidebar">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <nav class="flex-1 p-3 space-y-1 overflow-y-auto">
+        <button data-nav="dashboard" onclick="navigate('dashboard')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-colors">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v4a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v4a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/></svg>
+          <span>Dashboard</span>
+        </button>
+
+        <button data-nav="posts" onclick="navigate('posts')" class="nav-btn w-full flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-colors">
+          <span class="flex items-center gap-3">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
+            <span>Posts</span>
+          </span>
+          <span id="navCountPosts" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300">0</span>
+        </button>
+
+        <button data-nav="articles" onclick="navigate('articles')" class="nav-btn w-full flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-colors">
+          <span class="flex items-center gap-3">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+            <span>Long-Form Articles</span>
+          </span>
+          <span id="navCountArticles" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300">0</span>
+        </button>
+
+        <button data-nav="board" onclick="navigate('board')" class="nav-btn w-full flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-colors">
+          <span class="flex items-center gap-3">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+            <span>Schedule Board</span>
+          </span>
+          <span id="navCountScheduled" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-[#c2410c] dark:bg-amber-900/40 dark:text-[#f59e0b]">0</span>
+        </button>
+
+        <button data-nav="radar" onclick="navigate('radar')" class="nav-btn w-full flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-colors">
+          <span class="flex items-center gap-3">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+            <span>Evergreen Radar</span>
+          </span>
+          <span id="navCountRadar" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300">0</span>
+        </button>
+
+        <button data-nav="inspirations" onclick="navigate('inspirations')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-colors">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+          <span>Inspirations Hub</span>
+        </button>
+
+        <button data-nav="footers" onclick="navigate('footers')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-colors">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h7"/></svg>
+          <span>Footers</span>
+        </button>
+
+        <button data-nav="backup" onclick="navigate('backup')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-colors">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+          <span>Export &amp; Backup</span>
+        </button>
+
+        <button data-nav="settings" onclick="navigate('settings')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-colors">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+          <span>Profile &amp; Settings</span>
+        </button>
+      </nav>
+
+      <div class="p-4 border-t border-slate-200 dark:border-slate-800 space-y-2">
+        <div class="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+          <span class="inline-flex items-center gap-1.5 font-medium">
+            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+            Argon2id Locked
+          </span>
+          <span id="sidebarTz" class="text-[11px] font-semibold">AST</span>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="toggleTheme()" class="px-2.5 py-2 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 transition-colors flex items-center justify-center gap-1.5 cursor-pointer">
+            <span id="themeIcon">🌙</span>
+            <span id="themeLabel">Dark</span>
+          </button>
+          <button onclick="lockSession()" class="px-2.5 py-2 rounded-xl text-xs font-semibold border border-rose-200 dark:border-rose-900/60 bg-rose-50/70 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-900/50 text-rose-700 dark:text-rose-300 transition-colors flex items-center justify-center gap-1 cursor-pointer">
+            🔒 Lock
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Column -->
+    <div class="flex-1 min-w-0 flex flex-col">
+      <header class="sticky top-0 z-20 h-16 px-4 sm:px-6 bg-white/90 dark:bg-[#0f172a]/90 backdrop-blur border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <button onclick="toggleMobileSidebar(true)" class="lg:hidden p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300" aria-label="Open menu">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+          </button>
+          <h1 id="topbarTitle" class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900 dark:text-white truncate">Dashboard</h1>
+        </div>
+
+        <div class="flex items-center gap-2.5 shrink-0">
+          <span id="globalSavedBadge" class="hidden sm:inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800/60 transition-transform">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+            Saved locally
+          </span>
+          <button onclick="createNewPost()" class="px-3.5 py-2 rounded-xl bg-[#0f766e] hover:bg-[#0d655e] dark:bg-[#14b8a6] dark:hover:bg-[#0d9488] dark:text-slate-950 text-white text-xs sm:text-sm font-bold shadow-xs transition-colors flex items-center gap-1.5 cursor-pointer">
+            <span>+ New Post</span>
+          </button>
+        </div>
+      </header>
+
+      <main id="mainContent" class="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto"></main>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- SLIDE-OVER POST EDITOR & LIVE PREVIEW DRAWER                          -->
+  <!-- ===================================================================== -->
+  <div id="drawerOverlay" class="fixed inset-0 z-50 hidden">
+    <div onclick="closeDrawer()" class="absolute inset-0 bg-slate-900/50 backdrop-blur-xs"></div>
+    <section role="dialog" aria-modal="true" aria-label="Post Editor" class="absolute inset-y-0 right-0 w-full max-w-5xl bg-white dark:bg-[#0f172a] border-l border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col">
+      <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3 shrink-0 flex-wrap">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <h2 class="text-base font-extrabold text-slate-900 dark:text-white truncate">Edit Post</h2>
+          <span id="drawerDoneTag" class="hidden inline-flex items-center px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 border border-emerald-300 text-[11px] font-bold">✓ DONE</span>
+        </div>
+        <div class="flex items-center gap-2 shrink-0 flex-wrap">
+          <button id="drawerDoneBtn" onclick="toggleDone(state.activePostId)" class="px-3 py-1.5 rounded-xl text-xs font-bold border border-emerald-300 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 transition-colors cursor-pointer">✓ Done</button>
+          <button onclick="saveActivePostExplicit()" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-[#0f766e] hover:bg-[#0d655e] dark:bg-[#14b8a6] dark:text-slate-950 text-white transition-colors cursor-pointer">💾 Save Post</button>
+          <button onclick="duplicateActivePost()" class="px-3 py-1.5 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer">Duplicate</button>
+          <button onclick="deleteActivePost()" class="px-3 py-1.5 rounded-xl text-xs font-semibold border border-rose-200 dark:border-rose-900/70 text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 cursor-pointer">Delete</button>
+          <button onclick="closeDrawer()" class="p-1.5 rounded-xl text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer" aria-label="Close editor">✕</button>
+        </div>
+      </div>
+
+      <div class="flex-1 overflow-y-auto p-5 grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-7 space-y-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Post Title</label>
+            <input id="edTitle" type="text" oninput="updateActiveField('title', this.value)" placeholder="Enter a sharp, memorable title..." class="w-full px-3.5 py-2.5 text-sm font-medium rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 focus:border-[#0f766e] focus:outline-none" />
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Category / Tag</label>
+              <select id="edCategory" onchange="handleCategoryChange(this.value)" class="w-full px-3 py-2 text-xs font-semibold rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 focus:border-[#0f766e] focus:outline-none"></select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Status</label>
+              <select id="edStatus" onchange="updateActiveField('status', this.value)" class="w-full px-3 py-2 text-xs font-semibold rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 focus:border-[#0f766e] focus:outline-none">
+                <option value="Draft">Draft</option>
+                <option value="Ready">Ready</option>
+                <option value="Scheduled">Scheduled</option>
+                <option value="Published">Published</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Platform</label>
+              <select id="edPlatform" onchange="updateActiveField('platform', this.value)" class="w-full px-3 py-2 text-xs font-semibold rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 focus:border-[#0f766e] focus:outline-none">
+                <option value="Both">Both (X &amp; LinkedIn)</option>
+                <option value="X">X Only</option>
+                <option value="LinkedIn">LinkedIn Only</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Scheduled Date</label>
+              <input id="edDate" type="date" onchange="updateActiveField('scheduledDate', this.value)" class="w-full px-3 py-2 text-xs font-medium rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Scheduled Time (AST)</label>
+              <input id="edTime" type="time" onchange="updateActiveField('scheduledTime', this.value)" class="w-full px-3 py-2 text-xs font-medium rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 focus:outline-none" />
+            </div>
+          </div>
+
+          <!-- Image Paste / Upload Zone -->
+          <div id="imgDropZone" onpaste="handleImagePaste(event)" class="p-3.5 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-900/50 space-y-2">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <span class="text-xs font-bold text-slate-700 dark:text-slate-300">Post Poster / Image (Paste Ctrl+V or Upload)</span>
+              <div class="flex items-center gap-2">
+                <label class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 cursor-pointer hover:bg-slate-50">
+                  Upload Image
+                  <input type="file" accept="image/*" onchange="handleImageFile(event)" class="hidden" />
+                </label>
+                <button id="removeImgBtn" onclick="removeActiveImage()" class="hidden px-2.5 py-1 rounded-lg text-[11px] font-bold text-rose-600 border border-rose-200 hover:bg-rose-50 cursor-pointer">Remove</button>
+              </div>
+            </div>
+            <img id="edImgPreview" src="" alt="" class="hidden max-h-40 rounded-lg border border-slate-200 dark:border-slate-700 object-contain" />
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label class="text-xs font-semibold text-slate-700 dark:text-slate-300">X Post Copy</label>
+              <span id="edXCount" class="text-[11px] font-semibold text-slate-500">0 chars</span>
+            </div>
+            <textarea id="edXCopy" rows="6" oninput="updateActiveField('xCopy', this.value)" placeholder="Write your X post hook and body..." class="w-full p-3 text-sm rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 focus:border-[#0f766e] focus:outline-none leading-relaxed"></textarea>
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label class="text-xs font-semibold text-slate-700 dark:text-slate-300">LinkedIn Post Copy</label>
+              <span id="edLiCount" class="text-[11px] font-semibold text-slate-500">0 chars</span>
+            </div>
+            <textarea id="edLiCopy" rows="8" oninput="updateActiveField('linkedinCopy', this.value)" placeholder="Write your LinkedIn post with hook, insights, and CTA..." class="w-full p-3 text-sm rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 focus:border-[#0f766e] focus:outline-none leading-relaxed"></textarea>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Notes / Sources</label>
+            <textarea id="edNotes" rows="3" oninput="updateActiveField('notes', this.value)" placeholder="Add sources, poster ideas, or reminders..." class="w-full p-3 text-sm rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 focus:border-[#0f766e] focus:outline-none leading-relaxed"></textarea>
+          </div>
+
+          <div class="flex items-center justify-between p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+            <div>
+              <div class="text-xs font-bold text-slate-900 dark:text-white">Include Signature Footer on Copy</div>
+              <div class="text-[11px] text-slate-500">Auto-appends your saved X / LinkedIn footer when previewing or copying.</div>
+            </div>
+            <label class="relative inline-flex items-center cursor-pointer">
+              <input id="edIncludeFooter" type="checkbox" onchange="updateActiveField('includeFooter', this.checked)" class="sr-only peer" />
+              <div class="w-10 h-5 bg-slate-300 dark:bg-slate-700 rounded-full peer peer-checked:bg-[#0f766e] dark:peer-checked:bg-[#14b8a6] after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-5"></div>
+            </label>
+          </div>
+        </div>
+
+        <!-- Live Preview Column -->
+        <div class="lg:col-span-5 space-y-4">
+          <div class="sticky top-0 space-y-4">
+            <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2.5">
+              <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">One-Click Assisted Publish</div>
+              <div class="grid grid-cols-2 gap-2">
+                <button onclick="copyPostPlatform(state.activePostId, 'x', false)" class="px-3 py-2 rounded-xl text-xs font-bold border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 cursor-pointer">Copy X</button>
+                <button onclick="copyPostPlatform(state.activePostId, 'x', true)" class="px-3 py-2 rounded-xl text-xs font-bold bg-slate-900 hover:bg-slate-800 dark:bg-white dark:text-slate-900 text-white cursor-pointer">Copy &amp; Open X ↗</button>
+                <button onclick="copyPostPlatform(state.activePostId, 'linkedin', false)" class="px-3 py-2 rounded-xl text-xs font-bold border border-[#0f766e]/40 text-[#0f766e] dark:text-[#14b8a6] bg-white dark:bg-slate-800 hover:bg-teal-50 cursor-pointer">Copy LinkedIn</button>
+                <button onclick="copyPostPlatform(state.activePostId, 'linkedin', true)" class="px-3 py-2 rounded-xl text-xs font-bold bg-[#0f766e] hover:bg-[#0d655e] dark:bg-[#14b8a6] dark:text-slate-950 text-white cursor-pointer">Copy &amp; Open LI ↗</button>
+              </div>
+            </div>
+
+            <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden shadow-xs">
+              <div class="flex border-b border-slate-200 dark:border-slate-800">
+                <button id="prevTabX" onclick="setPreviewTab('x')" class="flex-1 py-2.5 text-xs font-bold cursor-pointer">X Preview</button>
+                <button id="prevTabLi" onclick="setPreviewTab('linkedin')" class="flex-1 py-2.5 text-xs font-bold cursor-pointer">LinkedIn Preview</button>
+              </div>
+              <div class="p-4 space-y-3">
+                <div class="flex items-center gap-2.5">
+                  <div class="w-9 h-9 rounded-full bg-gradient-to-br from-[#0f766e] to-[#c2410c] text-white text-xs font-extrabold flex items-center justify-center shrink-0">AS</div>
+                  <div class="min-w-0">
+                    <div id="prevName" class="text-xs font-bold text-slate-900 dark:text-white truncate">Abdus Saboor</div>
+                    <div id="prevHandle" class="text-[11px] text-slate-500 truncate">@abdussaboor • Group CISO</div>
+                  </div>
+                </div>
+                <pre id="prevBody" class="whitespace-pre-wrap font-sans text-xs sm:text-[13px] leading-relaxed text-slate-800 dark:text-slate-200 max-h-[340px] overflow-y-auto"></pre>
+                <img id="prevImg" src="" alt="" class="hidden w-full rounded-xl border border-slate-200 dark:border-slate-700 object-cover max-h-60" />
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Confirm Modal -->
+  <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4">
+    <div onclick="closeConfirm()" class="absolute inset-0 bg-slate-900/50 backdrop-blur-xs"></div>
+    <div class="relative w-full max-w-sm rounded-2xl bg-white dark:bg-[#0f172a] border border-slate-200 dark:border-slate-800 p-5 shadow-2xl space-y-4">
+      <h3 id="confirmTitle" class="text-base font-extrabold text-slate-900 dark:text-white">Confirm Action</h3>
+      <p id="confirmMessage" class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed"></p>
+      <div class="flex items-center justify-end gap-2">
+        <button onclick="closeConfirm()" class="px-3.5 py-2 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 cursor-pointer">Cancel</button>
+        <button id="confirmOkBtn" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-[#c2410c] hover:bg-[#a3360a] text-white cursor-pointer">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-[110] flex flex-col gap-2 pointer-events-none"></div>
+
+  <script>
+    // =========================================================================
+    // CONSTANTS & ARGON2ID AUTHENTICATION
+    // =========================================================================
+    const DATA_KEY = 'signaldesk_manual_v1_4_data';
+    const AUTH_KEY = 'signaldesk_auth_argon2id_v1';
+
+    const ARGON2_PARAMS = {
+      parallelism: 1,
+      iterations: 3,       // time cost
+      memorySize: 65536,   // 64 MiB (memory-hard)
+      hashLength: 32,      // 256-bit derived key
+      outputType: 'encoded'
+    };
+
+    let sessionUnlocked = false;
+
+    function generateSaltBytes(len = 16) {
+      return crypto.getRandomValues(new Uint8Array(len));
+    }
+
+    function timingSafeEqual(a, b) {
+      if (a.length !== b.length) return false;
+      let diff = 0;
+      for (let i = 0; i < a.length; i++) {
+        diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+      }
+      return diff === 0;
+    }
+
+    async function hashPassphraseArgon2id(passphrase) {
+      if (!window.hashwasm || !window.hashwasm.argon2id) {
+        throw new Error('Argon2id WebAssembly module failed to load.');
+      }
+      const salt = generateSaltBytes(16);
+      return await window.hashwasm.argon2id({
+        password: passphrase,
+        salt,
+        ...ARGON2_PARAMS
+      });
+    }
+
+    async function verifyPassphraseArgon2id(passphrase, storedEncoded) {
+      if (!window.hashwasm || !window.hashwasm.argon2id) {
+        throw new Error('Argon2id WebAssembly module failed to load.');
+      }
+      if (!storedEncoded || !storedEncoded.startsWith('$argon2id$')) return false;
+      const parts = storedEncoded.split('$');
+      if (parts.length !== 6) return false;
+
+      const paramMap = Object.fromEntries(
+        parts[3].split(',').map(kv => {
+          const [k, v] = kv.split('=');
+          return [k, Number(v)];
+        })
+      );
+
+      const b64 = parts[4].replace(/-/g, '+').replace(/_/g, '/');
+      const padded = b64 + '='.repeat((4 - (b64.length % 4)) % 4);
+      const rawSalt = Uint8Array.from(atob(padded), c => c.charCodeAt(0));
+
+      const derived = await window.hashwasm.argon2id({
+        password: passphrase,
+        salt: rawSalt,
+        parallelism: paramMap.p || 1,
+        iterations: paramMap.t || 3,
+        memorySize: paramMap.m || 65536,
+        hashLength: 32,
+        outputType: 'encoded'
+      });
+
+      return timingSafeEqual(derived, storedEncoded);
+    }
+
+    async function saveNewArgon2idPassphrase(passphrase) {
+      if (passphrase.length < 10) {
+        throw new Error('Use at least 10 characters for your passphrase.');
+      }
+      const encoded = await hashPassphraseArgon2id(passphrase);
+      localStorage.setItem(AUTH_KEY, JSON.stringify({
+        alg: 'argon2id',
+        hash: encoded,
+        updatedAt: new Date().toISOString()
+      }));
+      return encoded;
+    }
+
+    async function checkLoginPassphrase(inputPassphrase) {
+      const raw = localStorage.getItem(AUTH_KEY);
+      if (!raw) return false;
+      const parsed = JSON.parse(raw);
+      return await verifyPassphraseArgon2id(inputPassphrase, parsed.hash);
+    }
+
+    function togglePassVisibility(id) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.type = el.type === 'password' ? 'text' : 'password';
+    }
+
+    function initLoginGate() {
+      const hasAuth = !!localStorage.getItem(AUTH_KEY);
+      const gate = document.getElementById('loginGate');
+      const shell = document.getElementById('appShell');
+      const setupForm = document.getElementById('setupForm');
+      const loginForm = document.getElementById('loginForm');
+
+      sessionUnlocked = false;
+      shell.classList.add('hidden');
+      gate.classList.remove('hidden');
+
+      if (hasAuth) {
+        setupForm.classList.add('hidden');
+        loginForm.classList.remove('hidden');
+        document.getElementById('loginPass').value = '';
+        document.getElementById('loginError').classList.add('hidden');
+      } else {
+        loginForm.classList.add('hidden');
+        setupForm.classList.remove('hidden');
+        document.getElementById('setupPass1').value = '';
+        document.getElementById('setupPass2').value = '';
+        document.getElementById('setupError').classList.add('hidden');
+      }
+    }
+
+    async function handleInitialSetup(e) {
+      e.preventDefault();
+      const p1 = document.getElementById('setupPass1').value;
+      const p2 = document.getElementById('setupPass2').value;
+      const err = document.getElementById('setupError');
+      const btn = document.getElementById('setupSubmitBtn');
+
+      err.classList.add('hidden');
+      if (p1.length < 10) {
+        err.textContent = 'Passphrase must be at least 10 characters.';
+        err.classList.remove('hidden');
+        shakeCard();
+        return;
+      }
+      if (p1 !== p2) {
+        err.textContent = 'Passphrases do not match.';
+        err.classList.remove('hidden');
+        shakeCard();
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = 'Hashing with Argon2id...';
+      try {
+        await saveNewArgon2idPassphrase(p1);
+        unlockApp();
+        showToast('Argon2id passphrase created & unlocked');
+      } catch (ex) {
+        err.textContent = ex.message || 'Could not initialize Argon2id.';
+        err.classList.remove('hidden');
+        shakeCard();
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Set Passphrase & Unlock';
+      }
+    }
+
+    async function handleLoginSubmit(e) {
+      e.preventDefault();
+      const pass = document.getElementById('loginPass').value;
+      const err = document.getElementById('loginError');
+      const btn = document.getElementById('loginSubmitBtn');
+
+      err.classList.add('hidden');
+      btn.disabled = true;
+      btn.textContent = 'Verifying Argon2id...';
+      try {
+        const ok = await checkLoginPassphrase(pass);
+        if (!ok) {
+          err.textContent = 'Incorrect passphrase.';
+          err.classList.remove('hidden');
+          shakeCard();
+          return;
+        }
+        unlockApp();
+      } catch (ex) {
+        err.textContent = ex.message || 'Verification failed.';
+        err.classList.remove('hidden');
+        shakeCard();
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Unlock SignalDesk';
+      }
+    }
+
+    function shakeCard() {
+      const c = document.getElementById('loginCard');
+      c.classList.remove('shake');
+      void c.offsetWidth;
+      c.classList.add('shake');
+    }
+
+    function unlockApp() {
+      sessionUnlocked = true;
+      document.getElementById('loginGate').classList.add('hidden');
+      document.getElementById('appShell').classList.remove('hidden');
+      navigate(state.view || 'dashboard');
+    }
+
+    function lockSession() {
+      initLoginGate();
+      showToast('SignalDesk locked');
+    }
+
+    // =========================================================================
+    // DEFAULT DATA
+    // =========================================================================
+    const CATEGORIES = [
+      'AI Risk', 'Cybersecurity', 'Governance & GRC', 'NCA ECC / SAMA CSF',
+      'PDPL & Privacy', 'Post-Quantum (PQC)', 'Social Engineering',
+      'Threat Intel', 'Supply Chain & MCP', 'Cloud & DevSecOps',
+      'AppSec', 'Red Teaming', 'Incident Response', 'BitLocker',
+      'Executive Leadership', 'Board & D&O', 'Technology'
+    ];
+
+    const DEFAULT_FOOTERS = {
+      x: `───
+Most teams defend yesterday’s assumptions. I write about tomorrow’s threats.
+
+Cybersecurity • AI Risk • Governance • PQC Readiness
+
+→ Repost to put this on your team's radar
+→ Follow @abdussaboor for sharp, no-fluff breakdowns`,
+      linkedin: `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Most teams defend yesterday’s assumptions.
+I break down tomorrow’s threats — and how to stop them.
+
+Cybersecurity | AI Risk | Governance | Post-Quantum Readiness
+Built for CISOs, founders, and technology leaders.
+
+→ Repost so your team sees this before an incident does
+→ Follow Abdus Saboor for daily signal without the hype
+→ Connect: linkedin.com/in/abdussaboor
+
+#Cybersecurity #AISecurity #CISO #InfoSec #RiskManagement`
+    };
+
+    const STARTER_POSTS = [
+      {
+        id: 'post-binance',
+        title: 'The $6.3 Billion Irony: In the Age of Autonomous AI, a Fake Job Interview Still Won',
+        category: 'Social Engineering',
+        status: 'Scheduled',
+        done: false,
+        platform: 'Both',
+        scheduledDate: '2026-12-23',
+        scheduledTime: '10:30',
+        includeFooter: true,
+        imageData: '',
+        xCopy: `The $6.3 billion irony of 2026:
+
+We spend all year worrying about autonomous AI agents and quantum decryption.
+
+Then attackers pull off the October 2026 Binance heist—stealing $6.3B with a fake job interview and a malicious coding assignment.
+
+No sci-fi zero-day. Just classic social engineering wrapped in developer workflow trust.
+
+Never run interview code on a corporate machine.`,
+        linkedinCopy: `The $6.3 billion irony: in the age of autonomous AI, a fake job interview still won.
+
+Every boardroom conversation right now is dominated by AI-enabled threats and post-quantum cryptography. Yet the October 2026 Binance heist reportedly succeeded using one of the oldest playbooks in cybersecurity: a fake job interview and a malicious coding assignment.
+
+Three takeaways for CISOs:
+1. Attackers don’t use sophisticated exploits when human trust works faster.
+2. Developer endpoints hold keys to the kingdom—isolate untrusted repos in disposable VMs.
+3. Enforce multi-party quorum approvals outside developer workstations.`,
+        notes: 'Flagship 9.5+ topic. Linked to long-form article.'
+      },
+      {
+        id: 'post-artex',
+        title: '81 U.S. Government Servers Backdoored in Under 13 Hours (ARTEX)',
+        category: 'AI Risk',
+        status: 'Ready',
+        done: false,
+        platform: 'Both',
+        scheduledDate: '2026-12-24',
+        scheduledTime: '09:30',
+        includeFooter: true,
+        imageData: '',
+        xCopy: `Patch management used to be measured in days.
+ARTEX just turned it into a 13-hour race.
+
+81 U.S. government servers backdoored in under 13 hours after CVE-2026-142748 dropped—over 928 attacker actions.
+
+If your patch window is still "next Tuesday," you’re already behind.`,
+        linkedinCopy: `81 U.S. government servers backdoored in under 13 hours.
+
+Microsoft released a fix for NemesIIS (CVE-2026-142748) on Dec 8, 2026. The next day, automated compromises backdoored 81 servers across 65 entities.
+
+Three shifts are overdue:
+1. Shrink exposure windows for internet-facing services from weeks to hours.
+2. Pre-approve emergency WAF / virtual patching.
+3. Hunt for persistence immediately after patching.`,
+        notes: 'Flagship 9.5+ topic. Linked to long-form article.'
+      },
+      {
+        id: 'post-bitlocker',
+        title: "AI didn't break BitLocker. It rebuilt the trust state.",
+        category: 'BitLocker',
+        status: 'Published',
+        done: true,
+        platform: 'Both',
+        scheduledDate: '2026-09-20',
+        scheduledTime: '09:00',
+        includeFooter: true,
+        imageData: '',
+        xCopy: `An AI didn’t break BitLocker’s math. It rebuilt the trust state around it.
+
+A BIOS reset wiped Secure Boot, so the TPM withheld the key. An AI-assisted workflow reconstructed the 10 signed Microsoft updates needed to restore boot measurement.
+
+Encryption holds. Configuration drift is the trap.`,
+        linkedinCopy: `AI didn't break BitLocker. It rebuilt the trust state.
+
+When a BIOS reset alters UEFI/Secure Boot measurements, BitLocker locks the drive as designed. Rebuilding historical signed update sequences is where AI excels.
+
+Key takeaways: back up recovery keys, baseline firmware configs, and treat state drift as first-class operational risk.`,
+        notes: 'Older published post for Evergreen Radar demo (~93 days old).'
+      },
+      {
+        id: 'post-mcp',
+        title: 'Your AI Assistant’s Newest Supply-Chain Risk: Poisoned MCP Servers',
+        category: 'Supply Chain & MCP',
+        status: 'Published',
+        done: true,
+        platform: 'Both',
+        scheduledDate: '2026-10-12',
+        scheduledTime: '11:00',
+        includeFooter: true,
+        imageData: '',
+        xCopy: `We spent 2025 securing npm and PyPI. Now attackers are poisoning MCP servers wired straight into your AI clients.
+
+Audit every MCP server connected to your IDE today.`,
+        linkedinCopy: `Your AI assistant’s newest supply-chain risk isn’t the model—it’s the MCP server plugged into it.
+
+Inventory every MCP integration, pin versions, apply strict egress rules, and protect maintainer credentials with phishing-resistant MFA.`,
+        notes: 'Older published post for Evergreen Radar demo (~71 days old).'
+      }
+    ];
+
+    const STARTER_ARTICLES = [
+      {
+        id: 'art-binance',
+        title: 'Why a Fake Job Interview Outran Billion-Dollar Defenses',
+        status: 'Ready',
+        linkedPostId: 'post-binance',
+        body: `Every security conference in 2026 is focused on autonomous AI agents, automated zero-day discovery, and post-quantum cryptography. Yet the largest heist of the year—the October 2026 Binance compromise, linked by investigators to North Korean actors operating behind a fake blockchain firm (CITA Lab)—succeeded because of something remarkably ordinary: a fake job interview and a malicious coding test.
+
+Why developer recruiting is the highest-ROI attack vector:
+Engineers are trained to be helpful, curious, and fast. Running npm install or cloning a repo feels like routine work. Attackers exploit that muscle memory to harvest SSH keys, cloud session tokens, and signing credentials.
+
+Three non-negotiable controls for CISOs:
+1. Ban untrusted interview code from corporate hardware—use disposable cloud sandboxes.
+2. Eliminate single-point signing authority with hardware-backed MFA and quorum approvals.
+3. Add fake recruiting lures and malicious repos to developer security simulations.`
+      },
+      {
+        id: 'art-artex',
+        title: 'Closing the 13-Hour Patch Gap — Inside the ARTEX Wake-Up Call',
+        status: 'Draft',
+        linkedPostId: 'post-artex',
+        body: `For decades, enterprise patch management operated on a predictable cadence: review advisories on Tuesday, test in staging over a week, get CAB approval, and deploy over the weekend. The December 2026 ARTEX campaign—which backdoored 81 U.S. government servers in under 13 hours—shattered that timeline permanently.
+
+How CISOs should redesign vulnerability response:
+1. Pre-approve emergency edge mitigations (WAF rules, virtual patches, IP restrictions).
+2. Maintain a live external asset inventory.
+3. Hunt for persistence immediately after patching.`
+      },
+      {
+        id: 'art-microsoft',
+        title: 'What Boards Should Do When AI Capability Outpaces Containment',
+        status: 'Draft',
+        linkedPostId: '',
+        body: `When Microsoft President Brad Smith wrote on December 8, 2026, that "self-regulation, while vital, seldom sustains public trust" and called for legal limits on dangerous AI capabilities, it marked a turning point in the corporate AI debate.
+
+Practical boardroom checklist for 2027:
+1. Maintain a living inventory of AI agents and assign executive owners.
+2. Tier AI systems by blast radius.
+3. Build hard, external kill-switches outside the model loop.`
+      }
+    ];
+
+    const INSPIRATIONS = [
+      { source: 'CISA', country: 'USA', topic: 'Threat Intel', title: 'Known Exploited Vulnerabilities (KEV) Catalog', url: 'https://www.cisa.gov/known-exploited-vulnerabilities-catalog' },
+      { source: 'NCA Saudi Arabia', country: 'Saudi Arabia', topic: 'Governance & GRC', title: 'Essential Cybersecurity Controls (ECC) Advisories', url: 'https://nca.gov.sa/' },
+      { source: 'SAMA', country: 'Saudi Arabia', topic: 'Governance & GRC', title: 'Cyber Security Framework Updates', url: 'https://www.sama.gov.sa/' },
+      { source: 'NCSC UK', country: 'UK', topic: 'Cybersecurity', title: 'Weekly Threat Reports & Guidance', url: 'https://www.ncsc.gov.uk/' },
+      { source: 'BleepingComputer', country: 'USA', topic: 'Threat Intel', title: 'Breaking Breach & Ransomware Coverage', url: 'https://www.bleepingcomputer.com/' },
+      { source: 'Krebs on Security', country: 'USA', topic: 'Threat Intel', title: 'In-Depth Cybercrime Investigations', url: 'https://krebsonsecurity.com/' },
+      { source: 'Microsoft Security', country: 'USA', topic: 'AI Risk', title: 'AI Safety & Threat Intelligence Blog', url: 'https://www.microsoft.com/en-us/security/blog/' },
+      { source: 'Trail of Bits', country: 'USA', topic: 'AppSec', title: 'AI & Cryptography Research Notes', url: 'https://blog.trailofbits.com/' },
+      { source: 'ENISA', country: 'EU', topic: 'Governance & GRC', title: 'EU Threat Landscape & NIS2 Updates', url: 'https://www.enisa.europa.eu/' },
+      { source: 'CERT-EU', country: 'EU', topic: 'Threat Intel', title: 'European Union Cyber Advisories', url: 'https://cert.europa.eu/' },
+      { source: 'UAE Cyber Security Council', country: 'UAE', topic: 'Governance & GRC', title: 'Regional Advisories & National Initiatives', url: 'https://www.csc.gov.ae/' },
+      { source: 'Mandiant / Google Cloud', country: 'USA', topic: 'Threat Intel', title: 'APT Tracking & Intrusion Reports', url: 'https://cloud.google.com/blog/topics/threat-intelligence' },
+      { source: 'Anthropic Research', country: 'USA', topic: 'AI Risk', title: 'Agent Safety & Alignment Briefings', url: 'https://www.anthropic.com/research' },
+      { source: 'Wiz Research', country: 'Global', topic: 'Cloud & DevSecOps', title: 'Cloud Vulnerability & Exposure Discoveries', url: 'https://www.wiz.io/blog' },
+      { source: 'JPCERT/CC', country: 'Japan', topic: 'Threat Intel', title: 'APAC Threat Analysis & Tooling', url: 'https://www.jpcert.or.jp/english/' },
+      { source: 'CSA Singapore', country: 'Singapore', topic: 'Governance & GRC', title: 'ASEAN Cyber Threats & Advisories', url: 'https://www.csa.gov.sg/' }
+    ];
+
+    // =========================================================================
+    // STATE
+    // =========================================================================
+    const state = {
+      view: 'dashboard',
+      libraryMode: 'grid',
+      boardMode: 'kanban',
+      calMonth: new Date().getMonth(),
+      calYear: new Date().getFullYear(),
+      search: '',
+      filterStatus: 'All',
+      filterPlatform: 'All',
+      postSortKey: 'scheduledDate',
+      postSortDir: 'asc',
+      radarDays: 60,
+      inspTopic: 'All',
+      inspCountry: 'All',
+      inspSearch: '',
+      previewTab: 'x',
+      activePostId: null,
+      activeArticleId: null,
+      theme: 'light',
+      profile: {
+        name: 'Abdus Saboor',
+        handle: '@abdussaboor',
+        role: 'Group CISO • AI Risk • Governance',
+        timezone: 'AST (UTC+3)'
+      },
+      customCategories: [],
+      posts: [],
+      articles: [],
+      footers: { ...DEFAULT_FOOTERS }
+    };
+
+    let confirmCallback = null;
+
+    // =========================================================================
+    // STORAGE & HELPERS
+    // =========================================================================
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(DATA_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state.posts = Array.isArray(parsed.posts) ? parsed.posts : structuredClone(STARTER_POSTS);
+          state.articles = Array.isArray(parsed.articles) ? parsed.articles : structuredClone(STARTER_ARTICLES);
+          state.footers = parsed.footers ? { ...DEFAULT_FOOTERS, ...parsed.footers } : { ...DEFAULT_FOOTERS };
+          state.profile = parsed.profile ? { ...state.profile, ...parsed.profile } : state.profile;
+          state.customCategories = Array.isArray(parsed.customCategories) ? parsed.customCategories : [];
+          state.theme = parsed.theme === 'dark' ? 'dark' : 'light';
+        } else {
+          state.posts = structuredClone(STARTER_POSTS);
+          state.articles = structuredClone(STARTER_ARTICLES);
+          persistState(false);
+        }
+      } catch (e) {
+        state.posts = structuredClone(STARTER_POSTS);
+        state.articles = structuredClone(STARTER_ARTICLES);
+      }
+      applyTheme();
+      updateSidebarMeta();
+    }
+
+    function persistState(flash = true) {
+      try {
+        localStorage.setItem(DATA_KEY, JSON.stringify({
+          posts: state.posts,
+          articles: state.articles,
+          footers: state.footers,
+          profile: state.profile,
+          customCategories: state.customCategories,
+          theme: state.theme
+        }));
+      } catch (e) {
+        showToast('Storage quota exceeded — remove large images or export backup.', 'error');
+      }
+      updateNavCounts();
+      if (flash) {
+        const b = document.getElementById('globalSavedBadge');
+        if (b) { b.classList.add('scale-105'); setTimeout(() => b.classList.remove('scale-105'), 180); }
+      }
+    }
+
+    function applyTheme() {
+      const html = document.documentElement;
+      if (state.theme === 'dark') {
+        html.classList.add('dark');
+        document.getElementById('themeIcon').textContent = '☀️';
+        document.getElementById('themeLabel').textContent = 'Light';
+      } else {
+        html.classList.remove('dark');
+        document.getElementById('themeIcon').textContent = '🌙';
+        document.getElementById('themeLabel').textContent = 'Dark';
+      }
+    }
+
+    function toggleTheme() {
+      state.theme = state.theme === 'dark' ? 'light' : 'dark';
+      applyTheme();
+      persistState(false);
+      if (state.view === 'dashboard') renderDashboardView();
+    }
+
+    function updateSidebarMeta() {
+      document.getElementById('sidebarHandle').textContent = `${state.profile.handle} • v1.4`;
+      document.getElementById('sidebarTz').textContent = state.profile.timezone.split(' ')[0] || 'AST';
+    }
+
+    function esc(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
+    function showToast(msg, type = 'success') {
+      const c = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      const colors = type === 'error'
+        ? 'bg-rose-700 text-white border-rose-600'
+        : 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 border-slate-700 dark:border-slate-200';
+      el.className = `pointer-events-auto px-4 py-2.5 rounded-xl border shadow-lg text-xs font-semibold flex items-center gap-2 transition-all duration-200 ${colors}`;
+      el.innerHTML = `<span>${type === 'error' ? '⚠️' : '✓'}</span><span>${esc(msg)}</span>`;
+      c.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 220); }, 2400);
+    }
+
+    function copyTextToClipboard(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text; ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed'; ta.style.left = '-9999px';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); } catch (e) {}
+      document.body.removeChild(ta);
+    }
+
+    function getComposedCopy(post, platform) {
+      const body = platform === 'x' ? (post.xCopy || '') : (post.linkedinCopy || '');
+      if (!post.includeFooter) return body;
+      const footer = platform === 'x' ? (state.footers.x || '') : (state.footers.linkedin || '');
+      return footer.trim() ? `${body.trim()}\n\n${footer.trim()}` : body;
+    }
+
+    function copyPostPlatform(postId, platform, openComposer = false) {
+      const p = state.posts.find(x => x.id === postId);
+      if (!p) return;
+      const text = getComposedCopy(p, platform);
+      if (!text.trim()) return showToast(`No ${platform === 'x' ? 'X' : 'LinkedIn'} copy yet.`, 'error');
+      copyTextToClipboard(text);
+      showToast(openComposer ? `Copied & opening ${platform === 'x' ? 'X' : 'LinkedIn'} composer` : `Copied ${platform === 'x' ? 'X' : 'LinkedIn'} post`);
+      if (openComposer) {
+        const encoded = encodeURIComponent(text);
+        const url = platform === 'x'
+          ? `https://twitter.com/intent/tweet?text=${encoded}`
+          : `https://www.linkedin.com/feed/?shareActive=true&text=${encoded}`;
+        window.open(url, '_blank', 'noopener,noreferrer');
+      }
+    }
+
+    function statusBadge(status) {
+      const map = {
+        Draft: 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700',
+        Ready: 'bg-teal-50 text-[#0f766e] border-teal-200 dark:bg-teal-950/60 dark:text-[#14b8a6] dark:border-teal-800/70',
+        Scheduled: 'bg-amber-50 text-[#c2410c] border-amber-200 dark:bg-amber-950/60 dark:text-[#f59e0b] dark:border-amber-800/70',
+        Published: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800/70'
+      };
+      return `<span class="inline-flex items-center px-2 py-0.5 rounded-full border text-[11px] font-bold ${map[status] || map.Draft}">${esc(status)}</span>`;
+    }
+
+    function doneBadge(done) {
+      return done ? `<span class="inline-flex items-center px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300 dark:bg-emerald-950/70 dark:text-emerald-300 dark:border-emerald-700 text-[10px] font-extrabold">✓ DONE</span>` : '';
+    }
+
+    function platformBadge(platform) {
+      return `<span class="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-[11px] font-semibold">${esc(platform === 'Both' ? 'X + LI' : platform)}</span>`;
+    }
+
+    function daysOld(dateStr) {
+      if (!dateStr) return 0;
+      const d = new Date(dateStr + 'T00:00:00');
+      if (isNaN(d.getTime())) return 0;
+      return Math.floor((Date.now() - d.getTime()) / 86400000);
+    }
+
+    function getRadarPosts() {
+      return state.posts.filter(p => (p.done || p.status === 'Published') && daysOld(p.scheduledDate) >= state.radarDays);
+    }
+
+    function updateNavCounts() {
+      const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+      set('navCountPosts', state.posts.length);
+      set('navCountArticles', state.articles.length);
+      set('navCountScheduled', state.posts.filter(p => p.status === 'Scheduled').length);
+      set('navCountRadar', getRadarPosts().length);
+    }
+
+    function toggleMobileSidebar(open) {
+      document.getElementById('sidebar').classList.toggle('-translate-x-full', !open);
+      document.getElementById('sidebarBackdrop').classList.toggle('hidden', !open);
+    }
+
+    function navigate(view) {
+      state.view = view;
+      toggleMobileSidebar(false);
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.getAttribute('data-nav') === view;
+        btn.className = active
+          ? 'nav-btn w-full flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl text-sm font-bold bg-teal-50 text-[#0f766e] dark:bg-teal-950/60 dark:text-[#14b8a6] transition-colors cursor-pointer'
+          : 'nav-btn w-full flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/70 transition-colors cursor-pointer';
+      });
+      const titles = {
+        dashboard: 'Dashboard',
+        posts: 'Posts',
+        articles: 'Long-Form Articles',
+        board: 'Schedule Board',
+        radar: 'Evergreen Radar',
+        inspirations: 'Inspirations Hub',
+        footers: 'Signature Footers',
+        backup: 'Export & Backup',
+        settings: 'Profile & Settings'
+      };
+      document.getElementById('topbarTitle').textContent = titles[view] || 'SignalDesk';
+      updateNavCounts();
+      if (view === 'dashboard') renderDashboardView();
+      else if (view === 'posts') renderPostsView();
+      else if (view === 'articles') renderArticlesView();
+      else if (view === 'board') renderBoardView();
+      else if (view === 'radar') renderRadarView();
+      else if (view === 'inspirations') renderInspirationsView();
+      else if (view === 'footers') renderFootersView();
+      else if (view === 'backup') renderBackupView();
+      else if (view === 'settings') renderSettingsView();
+    }
+
+    // =========================================================================
+    // VIEW: DASHBOARD (KPIs + SVG CHARTS)
+    // =========================================================================
+    function renderDashboardView() {
+      const total = state.posts.length;
+      const done = state.posts.filter(p => p.done || p.status === 'Published').length;
+      const scheduled = state.posts.filter(p => p.status === 'Scheduled').length;
+      const ready = state.posts.filter(p => p.status === 'Ready').length;
+      const drafts = state.posts.filter(p => p.status === 'Draft').length;
+      const radarCount = getRadarPosts().length;
+
+      const catCounts = {};
+      state.posts.forEach(p => { const c = p.category || 'General'; catCounts[c] = (catCounts[c] || 0) + 1; });
+      const topCats = Object.entries(catCounts).sort((a, b) => b[1] - a[1]).slice(0, 6);
+      const maxCat = Math.max(1, ...topCats.map(x => x[1]));
+
+      // Donut SVG math
+      const segs = [
+        { label: 'Draft', val: drafts, color: '#94a3b8' },
+        { label: 'Ready', val: ready, color: '#0f766e' },
+        { label: 'Scheduled', val: scheduled, color: '#c2410c' },
+        { label: 'Published', val: done, color: '#10b981' }
+      ];
+      const circ = 2 * Math.PI * 52;
+      let offset = 0;
+      const donutSvg = segs.map(s => {
+        const len = total ? (s.val / total) * circ : 0;
+        const el = `<circle cx="70" cy="70" r="52" fill="none" stroke="${s.color}" stroke-width="18" stroke-dasharray="${len} ${circ - len}" stroke-dashoffset="${-offset}" transform="rotate(-90 70 70)" />`;
+        offset += len;
+        return el;
+      }).join('');
+
+      document.getElementById('mainContent').innerHTML = `
+        <div class="space-y-6">
+          ${radarCount > 0 ? `
+            <div class="p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div class="text-xs sm:text-sm text-emerald-900 dark:text-emerald-200">
+                <strong>♻️ Evergreen Radar:</strong> ${radarCount} published post(s) are ${state.radarDays}+ days old and ready for a follow-up refresh.
+              </div>
+              <button onclick="navigate('radar')" class="px-3.5 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold cursor-pointer self-start sm:self-auto">Review Radar →</button>
+            </div>
+          ` : ''}
+
+          <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+            ${[
+              ['Total Posts', total, 'text-slate-900 dark:text-white'],
+              ['Done / Posted', done, 'text-emerald-600 dark:text-emerald-400'],
+              ['Scheduled', scheduled, 'text-[#c2410c] dark:text-[#f59e0b]'],
+              ['Ready', ready, 'text-[#0f766e] dark:text-[#14b8a6]'],
+              ['Drafts', drafts, 'text-slate-500'],
+              ['Articles', state.articles.length, 'text-indigo-600 dark:text-indigo-400']
+            ].map(([lbl, val, cls]) => `
+              <div class="p-4 rounded-2xl bg-white dark:bg-[#0f172a] border border-slate-200 dark:border-slate-800 shadow-xs">
+                <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">${lbl}</div>
+                <div class="mt-1.5 text-2xl font-extrabold ${cls}">${val}</div>
+              </div>
+            `).join('')}
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <!-- Status Donut -->
+            <div class="p-5 rounded-2xl bg-white dark:bg-[#0f172a] border border-slate-200 dark:border-slate-800 shadow-xs">
+              <h2 class="text-sm font-extrabold text-slate-900 dark:text-white mb-4">Status Breakdown</h2>
+              <div class="flex flex-col sm:flex-row items-center gap-6">
+                <svg width="140" height="140" viewBox="0 0 140 140" class="shrink-0">
+                  <circle cx="70" cy="70" r="52" fill="none" stroke="rgba(148,163,184,0.2)" stroke-width="18" />
+                  ${donutSvg}
+                  <text x="70" y="75" text-anchor="middle" class="fill-slate-900 dark:fill-white text-xl font-extrabold">${total}</text>
+                </svg>
+                <div class="space-y-2.5 flex-1 w-full">
+                  ${segs.map(s => `
+                    <div class="flex items-center justify-between text-xs">
+                      <span class="flex items-center gap-2 font-semibold text-slate-700 dark:text-slate-300">
+                        <span class="w-3 h-3 rounded-full" style="background:${s.color}"></span>${s.label}
+                      </span>
+                      <span class="font-bold text-slate-900 dark:text-white">${s.val}</span>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+            </div>
+
+            <!-- Category Bars -->
+            <div class="p-5 rounded-2xl bg-white dark:bg-[#0f172a] border border-slate-200 dark:border-slate-800 shadow-xs">
+              <h2 class="text-sm font-extrabold text-slate-900 dark:text-white mb-4">Posts by Category</h2>
+              <div class="space-y-3">
+                ${topCats.map(([cat, cnt]) => `
+                  <div class="space-y-1">
+                    <div class="flex items-center justify-between text-xs font-semibold">
+                      <span class="text-slate-700 dark:text-slate-300 truncate">${esc(cat)}</span>
+                      <span class="text-slate-500">${cnt}</span>
+                    </div>
+                    <div class="h-2.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                      <div class="h-full rounded-full bg-gradient-to-r from-[#0f766e] to-[#c2410c]" style="width:${Math.round((cnt / maxCat) * 100)}%"></div>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // VIEW: POSTS (GRID + SORTABLE TABLE)
+    // =========================================================================
+    function getFilteredAndSortedPosts() {
+      const q = state.search.trim().toLowerCase();
+      let list = state.posts.filter(p => {
+        if (state.filterStatus !== 'All' && p.status !== state.filterStatus) return false;
+        if (state.filterPlatform !== 'All' && p.platform !== state.filterPlatform) return false;
+        if (q && !`${p.title} ${p.category} ${p.xCopy} ${p.linkedinCopy} ${p.notes}`.toLowerCase().includes(q)) return false;
+        return true;
+      });
+      const k = state.postSortKey;
+      const d = state.postSortDir === 'asc' ? 1 : -1;
+      list.sort((a, b) => String(a[k] || '').localeCompare(String(b[k] || '')) * d);
+      return list;
+    }
+
+    function toggleSort(key) {
+      if (state.postSortKey === key) state.postSortDir = state.postSortDir === 'asc' ? 'desc' : 'asc';
+      else { state.postSortKey = key; state.postSortDir = 'asc'; }
+      renderPostsListOnly();
+    }
+
+    function sortIcon(key) {
+      if (state.postSortKey !== key) return '⇅';
+      return state.postSortDir === 'asc' ? '↑' : '↓';
+    }
+
+    function renderPostsView() {
+      document.getElementById('mainContent').innerHTML = `
+        <div class="space-y-5">
+          <div class="p-3.5 rounded-2xl bg-white dark:bg-[#0f172a] border border-slate-200 dark:border-slate-800 flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
+            <div class="flex flex-col sm:flex-row gap-2.5 flex-1">
+              <input type="search" value="${esc(state.search)}" oninput="state.search=this.value; renderPostsListOnly();" placeholder="Search titles, tags, or copy..." class="flex-1 max-w-md px-3.5 py-2 text-xs sm:text-sm rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 focus:border-[#0f766e] focus:outline-none" />
+              <select onchange="state.filterStatus=this.value; renderPostsListOnly();" class="px-3 py-2 text-xs font-semibold rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+                ${['All', 'Draft', 'Ready', 'Scheduled', 'Published'].map(s => `<option value="${s}" ${state.filterStatus === s ? 'selected' : ''}>Status: ${s}</option>`).join('')}
+              </select>
+              <select onchange="state.filterPlatform=this.value; renderPostsListOnly();" class="px-3 py-2 text-xs font-semibold rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+                ${['All', 'Both', 'X', 'LinkedIn'].map(pl => `<option value="${pl}" ${state.filterPlatform === pl ? 'selected' : ''}>Platform: ${pl}</option>`).join('')}
+              </select>
+            </div>
+            <div class="inline-flex rounded-xl p-1 bg-slate-100 dark:bg-slate-800 self-start">
+              <button onclick="state.libraryMode='grid'; renderPostsView();" class="px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${state.libraryMode === 'grid' ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs' : 'text-slate-500'}">Grid</button>
+              <button onclick="state.libraryMode='table'; renderPostsView();" class="px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${state.libraryMode === 'table' ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs' : 'text-slate-500'}">Table</button>
+            </div>
+          </div>
+          <div id="postsListContainer"></div>
+        </div>
+      `;
+      renderPostsListOnly();
+    }
+
+    function renderPostsListOnly() {
+      const container = document.getElementById('postsListContainer');
+      if (!container) return;
+      const items = getFilteredAndSortedPosts();
+      if (!items.length) {
+        container.innerHTML = `<div class="p-10 rounded-2xl bg-white dark:bg-[#0f172a] border border-dashed border-slate-300 dark:border-slate-700 text-center text-xs text-slate-500">No posts match your filters.</div>`;
+        return;
+      }
+
+      if (state.libraryMode === 'grid') {
+        container.innerHTML = `<div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">${items.map(p => `
+          <article class="p-5 rounded-2xl bg-white dark:bg-[#0f172a] border border-slate-200 dark:border-slate-800 hover:border-[#0f766e]/60 shadow-xs flex flex-col justify-between gap-4">
+            <div onclick="openDrawer('${p.id}')" class="cursor-pointer space-y-2.5">
+              <div class="flex items-center justify-between gap-2 flex-wrap">
+                <div class="flex items-center gap-1.5">${statusBadge(p.status)}${doneBadge(p.done)}${platformBadge(p.platform)}</div>
+                <span class="text-[11px] font-semibold text-[#c2410c] dark:text-[#f59e0b]">${esc(p.category)}</span>
+              </div>
+              <h3 class="text-sm font-extrabold text-slate-900 dark:text-white leading-snug">${esc(p.title)}</h3>
+              ${p.imageData ? `<img src="${p.imageData}" alt="" class="w-full h-32 object-cover rounded-xl border border-slate-200 dark:border-slate-700" />` : ''}
+              <p class="text-xs text-slate-600 dark:text-slate-400 line-clamp-3">${esc((p.xCopy || p.linkedinCopy || '').replace(/\n+/g, ' '))}</p>
+              <div class="text-[11px] text-slate-500">🕒 ${esc(p.scheduledDate || 'Unscheduled')} ${esc(p.scheduledTime || '')}</div>
+            </div>
+            <div class="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-2">
+              <div class="grid grid-cols-2 gap-1.5">
+                <button onclick="copyPostPlatform('${p.id}', 'x', true)" class="px-2 py-1.5 rounded-lg text-[11px] font-bold bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 cursor-pointer">Copy &amp; Open X ↗</button>
+                <button onclick="copyPostPlatform('${p.id}', 'linkedin', true)" class="px-2 py-1.5 rounded-lg text-[11px] font-bold bg-[#0f766e] dark:bg-[#14b8a6] text-white dark:text-slate-950 cursor-pointer">Copy &amp; Open LI ↗</button>
+              </div>
+              <button onclick="toggleDone('${p.id}')" class="w-full px-2 py-1.5 rounded-lg text-[11px] font-bold border ${p.done ? 'border-slate-300 text-slate-600 dark:border-slate-700 dark:text-slate-300' : 'border-emerald-300 text-emerald-700 dark:border-emerald-800 dark:text-emerald-300 hover:bg-emerald-50'} cursor-pointer">${p.done ? 'Undo Done' : '✓ Mark as Done'}</button>
+            </div>
+          </article>
+        `).join('')}</div>`;
+      } else {
+        container.innerHTML = `
+          <div class="rounded-2xl bg-white dark:bg-[#0f172a] border border-slate-200 dark:border-slate-800 overflow-x-auto shadow-xs">
+            <table class="w-full text-left border-collapse min-w-[820px]">
+              <thead>
+                <tr class="border-b border-slate-200 dark:border-slate-800 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                  <th onclick="toggleSort('title')" class="py-3 px-4 cursor-pointer hover:text-slate-900">Title ${sortIcon('title')}</th>
+                  <th onclick="toggleSort('category')" class="py-3 px-3 cursor-pointer hover:text-slate-900">Category ${sortIcon('category')}</th>
+                  <th onclick="toggleSort('status')" class="py-3 px-3 cursor-pointer hover:text-slate-900">Status ${sortIcon('status')}</th>
+                  <th onclick="toggleSort('platform')" class="py-3 px-3 cursor-pointer hover:text-slate-900">Platform ${sortIcon('platform')}</th>
+                  <th onclick="toggleSort('scheduledDate')" class="py-3 px-3 cursor-pointer hover:text-slate-900">Date ${sortIcon('scheduledDate')}</th>
+                  <th class="py-3 px-4 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
+                ${items.map(p => `
+                  <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+                    <td onclick="openDrawer('${p.id}')" class="py-3 px-4 font-bold text-slate-900 dark:text-white cursor-pointer max-w-xs truncate">${esc(p.title)}</td>
+                    <td class="py-3 px-3 text-[#c2410c] dark:text-[#f59e0b] font-semibold">${esc(p.category)}</td>
+                    <td class="py-3 px-3"><div class="flex items-center gap-1">${statusBadge(p.status)}${doneBadge(p.done)}</div></td>
+                    <td class="py-3 px-3">${platformBadge(p.platform)}</td>
+                    <td class="py-3 px-3 text-slate-500 whitespace-nowrap">${esc(p.scheduledDate || '—')}</td>
+                    <td class="py-3 px-4">
+                      <div class="flex items-center justify-end gap-1.5 whitespace-nowrap">
+                        <button onclick="toggleDone('${p.id}')" class="px-2 py-1 rounded-lg border border-emerald-300 text-emerald-700 font-bold cursor-pointer">${p.done ? 'Undo' : '✓ Done'}</button>
+                        <button onclick="copyPostPlatform('${p.id}', 'x', true)" class="px-2 py-1 rounded-lg bg-slate-900 text-white font-bold cursor-pointer">X ↗</button>
+                        <button onclick="copyPostPlatform('${p.id}', 'linkedin', true)" class="px-2 py-1 rounded-lg bg-[#0f766e] text-white font-bold cursor-pointer">LI ↗</button>
+                      </div>
+                    </td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+    }
+
+    function toggleDone(id) {
+      const p = state.posts.find(x => x.id === id);
+      if (!p) return;
+      p.done = !p.done;
+      if (p.done) p.status = 'Published';
+      persistState(true);
+      if (state.activePostId === id) {
+        document.getElementById('edStatus').value = p.status;
+        document.getElementById('drawerDoneTag').classList.toggle('hidden', !p.done);
+        document.getElementById('drawerDoneBtn').textContent = p.done ? 'Undo Done' : '✓ Done';
+      }
+      navigate(state.view);
+      showToast(p.done ? 'Marked as Done & Published' : 'Reopened post');
+    }
+
+    // =========================================================================
+    // VIEW: LONG-FORM ARTICLES
+    // =========================================================================
+    function renderArticlesView() {
+      const active = state.articles.find(a => a.id === state.activeArticleId) || state.articles[0];
+      if (active) state.activeArticleId = active.id;
+
+      document.getElementById('mainContent').innerHTML = `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div class="lg:col-span-4 space-y-3">
+            <button onclick="createNewArticle()" class="w-full py-2.5 rounded-xl bg-[#0f766e] hover:bg-[#0d655e] text-white text-xs font-bold cursor-pointer">+ New Article</button>
+            <div class="space-y-2">
+              ${state.articles.map(a => `
+                <div onclick="state.activeArticleId='${a.id}'; renderArticlesView();" class="p-3.5 rounded-xl border cursor-pointer transition-colors ${a.id === state.activeArticleId ? 'bg-teal-50/80 border-[#0f766e] dark:bg-teal-950/40 dark:border-[#14b8a6]' : 'bg-white dark:bg-[#0f172a] border-slate-200 dark:border-slate-800'}">
+                  <div class="text-xs font-bold text-slate-900 dark:text-white leading-snug">${esc(a.title)}</div>
+                  <div class="mt-1.5 flex items-center justify-between text-[11px] text-slate-500">
+                    <span>${esc(a.status)}</span>
+                    <span>${(a.body || '').trim().split(/\s+/).filter(Boolean).length} words</span>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="lg:col-span-8">
+            ${active ? `
+              <div class="p-5 rounded-2xl bg-white dark:bg-[#0f172a] border border-slate-200 dark:border-slate-800 space-y-4 shadow-xs">
+                <div class="flex items-center justify-between gap-2 flex-wrap">
+                  <select onchange="updateArticleField('status', this.value)" class="px-3 py-1.5 text-xs font-bold rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+                    ${['Draft', 'Ready', 'Published'].map(s => `<option value="${s}" ${active.status === s ? 'selected' : ''}>${s}</option>`).join('')}
+                  </select>
+                  <div class="flex items-center gap-2">
+                    <button onclick="copyTextToClipboard(document.getElementById('artBody').value); showToast('Article copied');" class="px-3 py-1.5 rounded-xl text-xs font-bold border border-slate-200 dark:border-slate-700 cursor-pointer">Copy</button>
+                    <button onclick="persistState(true); showToast('Article saved');" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-[#0f766e] text-white cursor-pointer">💾 Save Article</button>
+                    <button onclick="deleteActiveArticle()" class="px-3 py-1.5 rounded-xl text-xs font-bold text-rose-600 border border-rose-200 cursor-pointer">Delete</button>
+                  </div>
+                </div>
+                <input type="text" value="${esc(active.title)}" oninput="updateArticleField('title', this.value)" class="w-full px-3.5 py-2.5 text-base font-extrabold rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 focus:outline-none" />
+                <textarea id="artBody" rows="16" oninput="updateArticleField('body', this.value)" class="w-full p-4 text-sm leading-relaxed rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 focus:outline-none">${esc(active.body)}</textarea>
+              </div>
+            ` : `<div class="p-10 text-center text-xs text-slate-500 border border-dashed rounded-2xl">Select or create an article.</div>`}
+          </div>
+        </div>
+      `;
+    }
+
+    function createNewArticle() {
+      const a = { id: 'art-' + Date.now(), title: 'Untitled Long-Form Article', status: 'Draft', linkedPostId: '', body: '' };
+      state.articles.unshift(a);
+      state.activeArticleId = a.id;
+      persistState(true);
+      renderArticlesView();
+    }
+
+    function updateArticleField(field, value) {
+      const a = state.articles.find(x => x.id === state.activeArticleId);
+      if (!a) return;
+      a[field] = value;
+      persistState(true);
+    }
+
+    function deleteActiveArticle() {
+      openConfirm('Delete article?', 'This cannot be undone.', () => {
+        state.articles = state.articles.filter(x => x.id !== state.activeArticleId);
+        state.activeArticleId = state.articles[0]?.id || null;
+        persistState(true);
+        renderArticlesView();
+        showToast('Article deleted');
+      });
+    }
+
+    // =========================================================================
+    // VIEW: SCHEDULE BOARD (KANBAN / QUEUE / CALENDAR)
+    // =========================================================================
+    function renderBoardView() {
+      const header = `
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+          <p class="text-xs sm:text-sm text-slate-500">Manage workflow stages, AST queue, and monthly calendar.</p>
+          <div class="inline-flex rounded-xl p-1 bg-slate-200/70 dark:bg-slate-800 self-start">
+            ${[['kanban', 'Kanban'], ['queue', 'Queue (AST)'], ['calendar', 'Calendar']].map(([k, lbl]) => `
+              <button onclick="state.boardMode='${k}'; renderBoardView();" class="px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${state.boardMode === k ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs' : 'text-slate-600 dark:text-slate-400'}">${lbl}</button>
+            `).join('')}
+          </div>
+        </div>
+      `;
+      const main = document.getElementById('mainContent');
+      const statuses = ['Draft', 'Ready', 'Scheduled', 'Published'];
+
+      if (state.boardMode === 'kanban') {
+        main.innerHTML = header + `<div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 items-start">${statuses.map(st => {
+          const cols = state.posts.filter(p => p.status === st);
+          return `<div class="rounded-2xl bg-slate-100/80 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 p-3 space-y-2.5 min-h-[240px]">
+            <div class="flex items-center justify-between px-1">${statusBadge(st)}<span class="text-xs font-bold text-slate-500">${cols.length}</span></div>
+            ${cols.map(p => `<div class="p-3 rounded-xl bg-white dark:bg-[#0f172a] border border-slate-200 dark:border-slate-800 space-y-2 shadow-xs">
+              <div onclick="openDrawer('${p.id}')" class="cursor-pointer text-xs font-bold text-slate-900 dark:text-white leading-snug">${esc(p.title)} ${doneBadge(p.done)}</div>
+              <input type="date" value="${esc(p.scheduledDate || '')}" onchange="quickUpdatePost('${p.id}','scheduledDate',this.value)" class="w-full px-2 py-1 text-[10px] rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700" />
+              <select onchange="quickUpdatePost('${p.id}','status',this.value)" class="w-full px-2 py-1 text-[11px] font-semibold rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+                ${statuses.map(o => `<option value="${o}" ${p.status === o ? 'selected' : ''}>Move: ${o}</option>`).join('')}
+              </select>
+            </div>`).join('')}
+          </div>`;
+        }).join('')}</div>`;
+      } else if (state.boardMode === 'queue') {
+        const sorted = [...state.posts].sort((a, b) => `${a.scheduledDate || '9999-99-99'} ${a.scheduledTime || ''}`.localeCompare(`${b.scheduledDate || '9999-99-99'} ${b.scheduledTime || ''}`));
+        main.innerHTML = header + `<div class="rounded-2xl bg-white dark:bg-[#0f172a] border border-slate-200 dark:border-slate-800 overflow-x-auto shadow-xs">
+          <table class="w-full text-left border-collapse min-w-[720px] text-xs">
+            <thead><tr class="border-b border-slate-200 dark:border-slate-800 text-[11px] uppercase text-slate-500"><th class="py-3 px-4">Date</th><th class="py-3 px-3">Time</th><th class="py-3 px-3">Title</th><th class="py-3 px-3">Status</th><th class="py-3 px-4 text-right">Publish</th></tr></thead>
+            <tbody class="divide-y divide-slate-100 dark:divide-slate-800">${sorted.map(p => `
+              <tr>
+                <td class="py-3 px-4"><input type="date" value="${esc(p.scheduledDate || '')}" onchange="quickUpdatePost('${p.id}','scheduledDate',this.value)" class="px-2 py-1 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700" /></td>
+                <td class="py-3 px-3"><input type="time" value="${esc(p.scheduledTime || '')}" onchange="quickUpdatePost('${p.id}','scheduledTime',this.value)" class="px-2 py-1 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700" /></td>
+                <td onclick="openDrawer('${p.id}')" class="py-3 px-3 font-bold cursor-pointer">${esc(p.title)} ${doneBadge(p.done)}</td>
+                <td class="py-3 px-3">${statusBadge(p.status)}</td>
+                <td class="py-3 px-4 text-right whitespace-nowrap">
+                  <button onclick="copyPostPlatform('${p.id}','x',true)" class="px-2 py-1 rounded-lg bg-slate-900 text-white font-bold cursor-pointer">X ↗</button>
+                  <button onclick="copyPostPlatform('${p.id}','linkedin',true)" class="px-2 py-1 rounded-lg bg-[#0f766e] text-white font-bold cursor-pointer ml-1">LI ↗</button>
+                </td>
+              </tr>`).join('')}</tbody>
+          </table>
+        </div>`;
+      } else {
+        const y = state.calYear, m = state.calMonth;
+        const firstDay = new Date(y, m, 1).getDay();
+        const daysInMonth = new Date(y, m + 1, 0).getDate();
+        const monthName = new Date(y, m, 1).toLocaleString('default', { month: 'long', year: 'numeric' });
+        let cells = '';
+        for (let i = 0; i < firstDay; i++) cells += `<div class="min-h-[88px] p-1.5 rounded-xl bg-slate-100/50 dark:bg-slate-900/40"></div>`;
+        for (let d = 1; d <= daysInMonth; d++) {
+          const iso = `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+          const dayPosts = state.posts.filter(p => p.scheduledDate === iso);
+          cells += `<div class="min-h-[88px] p-1.5 rounded-xl bg-white dark:bg-[#0f172a] border border-slate-200 dark:border-slate-800 space-y-1">
+            <div class="text-[11px] font-bold text-slate-500">${d}</div>
+            ${dayPosts.map(p => `<div onclick="openDrawer('${p.id}')" class="px-1.5 py-0.5 rounded bg-teal-50 dark:bg-teal-950/60 text-[#0f766e] dark:text-[#14b8a6] text-[10px] font-bold truncate cursor-pointer">${p.done ? '✓ ' : ''}${esc(p.title)}</div>`).join('')}
+          </div>`;
+        }
+        main.innerHTML = header + `
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <button onclick="state.calMonth--; if(state.calMonth<0){state.calMonth=11;state.calYear--;} renderBoardView();" class="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold cursor-pointer">← Prev</button>
+              <div class="text-sm font-extrabold text-slate-900 dark:text-white">${monthName}</div>
+              <button onclick="state.calMonth++; if(state.calMonth>11){state.calMonth=0;state.calYear++;} renderBoardView();" class="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold cursor-pointer">Next →</button>
+            </div>
+            <div class="grid grid-cols-7 gap-2 text-center text-[11px] font-bold text-slate-500">${['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(x => `<div>${x}</div>`).join('')}</div>
+            <div class="grid grid-cols-7 gap-2">${cells}</div>
+          </div>
+        `;
+      }
+    }
+
+    function quickUpdatePost(id, field, value) {
+      const p = state.posts.find(x => x.id === id);
+      if (!p) return;
+      p[field] = value;
+      persistState(true);
+      renderBoardView();
+    }
+
+    // =========================================================================
+    // VIEW: EVERGREEN RADAR
+    // =========================================================================
+    function renderRadarView() {
+      const items = getRadarPosts();
+      document.getElementById('mainContent').innerHTML = `
+        <div class="space-y-5">
+          <div class="p-4 rounded-2xl bg-white dark:bg-[#0f172a] border border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-sm font-extrabold text-slate-900 dark:text-white">Repurposing Threshold</h2>
+              <p class="text-xs text-slate-500">Surfaces published/done posts ready for a "What changed?" follow-up.</p>
+            </div>
+            <select onchange="state.radarDays=Number(this.value); updateNavCounts(); renderRadarView();" class="px-3 py-2 text-xs font-bold rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+              ${[30, 60, 90, 120].map(d => `<option value="${d}" ${state.radarDays === d ? 'selected' : ''}>Older than ${d} days</option>`).join('')}
+            </select>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            ${items.length === 0 ? `<div class="col-span-full p-10 text-center text-xs text-slate-500 border border-dashed rounded-2xl">No posts older than ${state.radarDays} days right now.</div>` : items.map(p => `
+              <div class="p-5 rounded-2xl bg-white dark:bg-[#0f172a] border border-slate-200 dark:border-slate-800 space-y-3 shadow-xs">
+                <div class="flex items-center justify-between text-xs">
+                  <span class="font-bold text-[#c2410c] dark:text-[#f59e0b]">${daysOld(p.scheduledDate)} days old</span>
+                  ${doneBadge(p.done)}
+                </div>
+                <h3 class="text-sm font-extrabold text-slate-900 dark:text-white">${esc(p.title)}</h3>
+                <div class="flex gap-2">
+                  <button onclick="cloneAsFollowUp('${p.id}')" class="px-3 py-1.5 rounded-xl bg-[#0f766e] text-white text-xs font-bold cursor-pointer">Clone as Follow-Up</button>
+                  <button onclick="openDrawer('${p.id}')" class="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold cursor-pointer">Open Original</button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function cloneAsFollowUp(id) {
+      const p = state.posts.find(x => x.id === id);
+      if (!p) return;
+      const copy = {
+        ...structuredClone(p),
+        id: 'post-' + Date.now(),
+        title: `Follow-up: ${p.title}`,
+        status: 'Draft',
+        done: false,
+        scheduledDate: new Date().toISOString().slice(0, 10)
+      };
+      state.posts.unshift(copy);
+      persistState(true);
+      openDrawer(copy.id);
+      showToast('Cloned as follow-up draft');
+    }
+
+    // =========================================================================
+    // VIEW: INSPIRATIONS HUB
+    // =========================================================================
+    function renderInspirationsView() {
+      const topics = ['All', ...new Set(INSPIRATIONS.map(i => i.topic))];
+      const countries = ['All', ...new Set(INSPIRATIONS.map(i => i.country))];
+      const filtered = INSPIRATIONS.filter(i => {
+        if (state.inspTopic !== 'All' && i.topic !== state.inspTopic) return false;
+        if (state.inspCountry !== 'All' && i.country !== state.inspCountry) return false;
+        if (state.inspSearch && !`${i.source} ${i.title} ${i.topic} ${i.country}`.toLowerCase().includes(state.inspSearch.toLowerCase())) return false;
+        return true;
+      });
+
+      document.getElementById('mainContent').innerHTML = `
+        <div class="space-y-5">
+          <div class="p-3.5 rounded-2xl bg-white dark:bg-[#0f172a] border border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row gap-2.5">
+            <input type="search" value="${esc(state.inspSearch)}" oninput="state.inspSearch=this.value; renderInspirationsView();" placeholder="Search curated sources..." class="flex-1 px-3.5 py-2 text-xs rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700" />
+            <select onchange="state.inspTopic=this.value; renderInspirationsView();" class="px-3 py-2 text-xs font-semibold rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+              ${topics.map(t => `<option value="${t}" ${state.inspTopic === t ? 'selected' : ''}>Topic: ${t}</option>`).join('')}
+            </select>
+            <select onchange="state.inspCountry=this.value; renderInspirationsView();" class="px-3 py-2 text-xs font-semibold rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+              ${countries.map(c => `<option value="${c}" ${state.inspCountry === c ? 'selected' : ''}>Region: ${c}</option>`).join('')}
+            </select>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+            ${filtered.map(i => `
+              <div class="p-4 rounded-2xl bg-white dark:bg-[#0f172a] border border-slate-200 dark:border-slate-800 space-y-2.5 shadow-xs">
+                <div class="flex items-center justify-between text-[11px] font-bold">
+                  <span class="text-[#0f766e] dark:text-[#14b8a6]">${esc(i.source)}</span>
+                  <span class="text-slate-500">${esc(i.country)}</span>
+                </div>
+                <div class="text-xs font-extrabold text-slate-900 dark:text-white">${esc(i.title)}</div>
+                <div class="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-800">
+                  <button onclick="draftFromInsp('${esc(i.title)}','${esc(i.topic)}','${esc(i.url)}')" class="text-[11px] font-bold text-[#c2410c] dark:text-[#f59e0b] hover:underline cursor-pointer">Use as Draft</button>
+                  <a href="${esc(i.url)}" target="_blank" rel="noopener noreferrer" class="text-[11px] font-bold text-slate-600 dark:text-slate-300 hover:underline">Open Source ↗</a>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function draftFromInsp(title, topic, url) {
+      const p = {
+        id: 'post-' + Date.now(),
+        title, category: topic, status: 'Draft', done: false, platform: 'Both',
+        scheduledDate: new Date().toISOString().slice(0, 10), scheduledTime: '09:30',
+        includeFooter: true, imageData: '', xCopy: '', linkedinCopy: '', notes: `Source: ${url}`
+      };
+      state.posts.unshift(p);
+      persistState(true);
+      openDrawer(p.id);
+    }
+
+    // =========================================================================
+    // VIEW: FOOTERS
+    // =========================================================================
+    function renderFootersView() {
+      document.getElementById('mainContent').innerHTML = `
+        <div class="max-w-4xl space-y-5">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div class="p-5 rounded-2xl bg-white dark:bg-[#0f172a] border border-slate-200 dark:border-slate-800 space-y-3">
+              <div class="flex justify-between items-center"><h2 class="text-sm font-extrabold">Default X Footer</h2><button onclick="copyTextToClipboard(state.footers.x); showToast('Copied');" class="text-xs font-bold text-[#0f766e] cursor-pointer">Copy</button></div>
+              <textarea rows="8" oninput="state.footers.x=this.value; persistState(true);" class="w-full p-3 text-xs rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700">${esc(state.footers.x)}</textarea>
+            </div>
+            <div class="p-5 rounded-2xl bg-white dark:bg-[#0f172a] border border-slate-200 dark:border-slate-800 space-y-3">
+              <div class="flex justify-between items-center"><h2 class="text-sm font-extrabold">Default LinkedIn Footer</h2><button onclick="copyTextToClipboard(state.footers.linkedin); showToast('Copied');" class="text-xs font-bold text-[#0f766e] cursor-pointer">Copy</button></div>
+              <textarea rows="8" oninput="state.footers.linkedin=this.value; persistState(true);" class="w-full p-3 text-xs rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700">${esc(state.footers.linkedin)}</textarea>
+            </div>
+          </div>
+          <button onclick="state.footers={...DEFAULT_FOOTERS}; persistState(true); renderFootersView(); showToast('Restored defaults');" class="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold cursor-pointer">Restore Default Footers</button>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // VIEW: EXPORT & BACKUP (JSON + CSV IMPORT/EXPORT)
+    // =========================================================================
+    function renderBackupView() {
+      document.getElementById('mainContent').innerHTML = `
+        <div class="max-w-4xl grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="p-5 rounded-2xl bg-white dark:bg-[#0f172a] border border-slate-200 dark:border-slate-800 space-y-3">
+            <h2 class="text-sm font-extrabold">Export JSON Backup</h2>
+            <p class="text-xs text-slate-500">All posts, articles, footers, and profile settings.</p>
+            <button onclick="exportJSON()" class="px-4 py-2 rounded-xl bg-[#0f766e] text-white text-xs font-bold cursor-pointer">Download JSON</button>
+          </div>
+          <div class="p-5 rounded-2xl bg-white dark:bg-[#0f172a] border border-slate-200 dark:border-slate-800 space-y-3">
+            <h2 class="text-sm font-extrabold">Export CSV Queue</h2>
+            <p class="text-xs text-slate-500">Spreadsheet-compatible export for Buffer or Excel.</p>
+            <button onclick="exportCSV()" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold cursor-pointer">Download CSV</button>
+          </div>
+          <div class="p-5 rounded-2xl bg-white dark:bg-[#0f172a] border border-slate-200 dark:border-slate-800 space-y-3">
+            <h2 class="text-sm font-extrabold">Import JSON</h2>
+            <label class="inline-flex px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-bold cursor-pointer">Choose JSON File<input type="file" accept="application/json" onchange="importJSON(event)" class="hidden" /></label>
+          </div>
+          <div class="p-5 rounded-2xl bg-white dark:bg-[#0f172a] border border-slate-200 dark:border-slate-800 space-y-3">
+            <h2 class="text-sm font-extrabold">Import CSV (RFC-4180)</h2>
+            <label class="inline-flex px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-bold cursor-pointer">Choose CSV File<input type="file" accept=".csv,text/csv" onchange="importCSV(event)" class="hidden" /></label>
+          </div>
+        </div>
+      `;
+    }
+
+    function downloadFile(name, content, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = name;
+      document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
+    }
+
+    function exportJSON() {
+      downloadFile(`signaldesk-backup-${new Date().toISOString().slice(0,10)}.json`, JSON.stringify({ posts: state.posts, articles: state.articles, footers: state.footers, profile: state.profile }, null, 2), 'application/json');
+      showToast('JSON exported');
+    }
+
+    function exportCSV() {
+      const escCsv = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+      const headers = ['Title','Category','Status','Done','Platform','ScheduledDate','ScheduledTimeAST','XCopy','LinkedInCopy','Notes'];
+      const rows = state.posts.map(p => [p.title, p.category, p.status, p.done ? 'TRUE' : 'FALSE', p.platform, p.scheduledDate, p.scheduledTime, p.xCopy, p.linkedinCopy, p.notes].map(escCsv).join(','));
+      downloadFile(`signaldesk-queue-${new Date().toISOString().slice(0,10)}.csv`, [headers.join(','), ...rows].join('\n'), 'text/csv;charset=utf-8;');
+      showToast('CSV exported');
+    }
+
+    function importJSON(e) {
+      const f = e.target.files?.[0]; if (!f) return;
+      const r = new FileReader();
+      r.onload = () => {
+        try {
+          const parsed = JSON.parse(String(r.result));
+          if (Array.isArray(parsed.posts)) state.posts = parsed.posts;
+          if (Array.isArray(parsed.articles)) state.articles = parsed.articles;
+          if (parsed.footers) state.footers = { ...DEFAULT_FOOTERS, ...parsed.footers };
+          persistState(true); renderBackupView(); showToast('JSON backup imported');
+        } catch { showToast('Invalid JSON file', 'error'); }
+      };
+      r.readAsText(f);
+    }
+
+    function parseCSV(text) {
+      const rows = []; let row = [], cell = '', inQ = false;
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i], next = text[i + 1];
+        if (ch === '"' && inQ && next === '"') { cell += '"'; i++; }
+        else if (ch === '"') inQ = !inQ;
+        else if (ch === ',' && !inQ) { row.push(cell); cell = ''; }
+        else if ((ch === '\n' || ch === '\r') && !inQ) {
+          if (ch === '\r' && next === '\n') i++;
+          row.push(cell); if (row.some(c => c.trim())) rows.push(row);
+          row = []; cell = '';
+        } else cell += ch;
+      }
+      if (cell.length || row.length) { row.push(cell); rows.push(row); }
+      return rows;
+    }
+
+    function importCSV(e) {
+      const f = e.target.files?.[0]; if (!f) return;
+      const r = new FileReader();
+      r.onload = () => {
+        const rows = parseCSV(String(r.result));
+        if (rows.length < 2) return showToast('CSV has no data rows', 'error');
+        const h = rows[0].map(x => x.trim().toLowerCase());
+        const idx = n => h.findIndex(c => c.includes(n));
+        const added = rows.slice(1).map((cols, i) => ({
+          id: `csv-${Date.now()}-${i}`,
+          title: cols[idx('title')] || 'Imported Post',
+          category: cols[idx('category')] || 'AI Risk',
+          status: cols[idx('status')] || 'Draft',
+          done: String(cols[idx('done')] || '').toUpperCase() === 'TRUE',
+          platform: cols[idx('platform')] || 'Both',
+          scheduledDate: cols[idx('date')] || '',
+          scheduledTime: cols[idx('time')] || '09:30',
+          includeFooter: true, imageData: '',
+          xCopy: cols[idx('xcopy')] || cols[idx('x')] || '',
+          linkedinCopy: cols[idx('linkedin')] || '',
+          notes: cols[idx('notes')] || ''
+        }));
+        state.posts = [...added, ...state.posts];
+        persistState(true); renderBackupView(); showToast(`Imported ${added.length} posts from CSV`);
+      };
+      r.readAsText(f);
+    }
+
+    // =========================================================================
+    // VIEW: PROFILE & SETTINGS (WITH ARGON2ID PASSPHRASE ROTATION)
+    // =========================================================================
+    function renderSettingsView() {
+      let authMeta = 'Not configured';
+      try {
+        const raw = localStorage.getItem(AUTH_KEY);
+        if (raw) {
+          const p = JSON.parse(raw);
+          authMeta = `${p.alg.toUpperCase()} • Updated ${new Date(p.updatedAt).toLocaleDateString()}`;
+        }
+      } catch {}
+
+      document.getElementById('mainContent').innerHTML = `
+        <div class="max-w-3xl space-y-6">
+          <div class="p-5 rounded-2xl bg-white dark:bg-[#0f172a] border border-slate-200 dark:border-slate-800 space-y-4">
+            <h2 class="text-sm font-extrabold text-slate-900 dark:text-white">Profile Details</h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div><label class="block text-xs font-semibold mb-1">Display Name</label><input type="text" value="${esc(state.profile.name)}" oninput="state.profile.name=this.value; persistState(true);" class="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700" /></div>
+              <div><label class="block text-xs font-semibold mb-1">Handle</label><input type="text" value="${esc(state.profile.handle)}" oninput="state.profile.handle=this.value; updateSidebarMeta(); persistState(true);" class="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700" /></div>
+              <div><label class="block text-xs font-semibold mb-1">Role / Bio Line</label><input type="text" value="${esc(state.profile.role)}" oninput="state.profile.role=this.value; persistState(true);" class="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700" /></div>
+              <div><label class="block text-xs font-semibold mb-1">Timezone</label><input type="text" value="${esc(state.profile.timezone)}" oninput="state.profile.timezone=this.value; updateSidebarMeta(); persistState(true);" class="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700" /></div>
+            </div>
+          </div>
+
+          <form onsubmit="handleChangePassphrase(event)" class="p-5 rounded-2xl bg-white dark:bg-[#0f172a] border border-slate-200 dark:border-slate-800 space-y-4">
+            <div class="flex items-center justify-between flex-wrap gap-2">
+              <h2 class="text-sm font-extrabold text-slate-900 dark:text-white">Change Passphrase (Argon2id)</h2>
+              <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800">${esc(authMeta)}</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div><label class="block text-xs font-semibold mb-1">Current Passphrase</label><input id="chgOld" type="password" required class="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700" /></div>
+              <div><label class="block text-xs font-semibold mb-1">New Passphrase (10+)</label><input id="chgNew1" type="password" required minlength="10" class="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700" /></div>
+              <div><label class="block text-xs font-semibold mb-1">Confirm New</label><input id="chgNew2" type="password" required minlength="10" class="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700" /></div>
+            </div>
+            <button id="chgBtn" type="submit" class="px-4 py-2 rounded-xl bg-[#0f766e] hover:bg-[#0d655e] text-white text-xs font-bold cursor-pointer">Update Argon2id Passphrase</button>
+          </form>
+        </div>
+      `;
+    }
+
+    async function handleChangePassphrase(e) {
+      e.preventDefault();
+      const oldP = document.getElementById('chgOld').value;
+      const n1 = document.getElementById('chgNew1').value;
+      const n2 = document.getElementById('chgNew2').value;
+      const btn = document.getElementById('chgBtn');
+
+      if (n1 !== n2) return showToast('New passphrases do not match.', 'error');
+      if (n1.length < 10) return showToast('Use at least 10 characters.', 'error');
+
+      btn.disabled = true; btn.textContent = 'Updating Argon2id...';
+      try {
+        const ok = await checkLoginPassphrase(oldP);
+        if (!ok) {
+          showToast('Current passphrase is incorrect.', 'error');
+          return;
+        }
+        await saveNewArgon2idPassphrase(n1);
+        renderSettingsView();
+        showToast('Argon2id passphrase updated!');
+      } catch (ex) {
+        showToast(ex.message || 'Update failed', 'error');
+      } finally {
+        btn.disabled = false; btn.textContent = 'Update Argon2id Passphrase';
+      }
+    }
+
+    // =========================================================================
+    // SLIDE-OVER EDITOR DRAWER
+    // =========================================================================
+    function populateCategoryDropdown(selected) {
+      const sel = document.getElementById('edCategory');
+      const all = [...new Set([...CATEGORIES, ...state.customCategories, selected].filter(Boolean))];
+      sel.innerHTML = all.map(c => `<option value="${esc(c)}" ${c === selected ? 'selected' : ''}>${esc(c)}</option>`).join('') +
+                      `<option value="__custom__">+ Add Custom Tag...</option>`;
+    }
+
+    function handleCategoryChange(val) {
+      if (val === '__custom__') {
+        const custom = prompt('Enter custom category / tag:');
+        if (custom && custom.trim()) {
+          const clean = custom.trim();
+          if (!state.customCategories.includes(clean)) state.customCategories.push(clean);
+          updateActiveField('category', clean);
+          populateCategoryDropdown(clean);
+        } else {
+          const p = state.posts.find(x => x.id === state.activePostId);
+          populateCategoryDropdown(p?.category || 'AI Risk');
+        }
+      } else {
+        updateActiveField('category', val);
+      }
+    }
+
+    function createNewPost() {
+      const p = {
+        id: 'post-' + Date.now(),
+        title: 'Untitled Post',
+        category: 'AI Risk',
+        status: 'Draft',
+        done: false,
+        platform: 'Both',
+        scheduledDate: new Date().toISOString().slice(0, 10),
+        scheduledTime: '09:30',
+        includeFooter: true,
+        imageData: '',
+        xCopy: '',
+        linkedinCopy: '',
+        notes: ''
+      };
+      state.posts.unshift(p);
+      persistState(true);
+      navigate(state.view);
+      openDrawer(p.id);
+    }
+
+    function openDrawer(id) {
+      const p = state.posts.find(x => x.id === id);
+      if (!p) return;
+      state.activePostId = id;
+      document.getElementById('edTitle').value = p.title || '';
+      populateCategoryDropdown(p.category || 'AI Risk');
+      document.getElementById('edStatus').value = p.status || 'Draft';
+      document.getElementById('edPlatform').value = p.platform || 'Both';
+      document.getElementById('edDate').value = p.scheduledDate || '';
+      document.getElementById('edTime').value = p.scheduledTime || '';
+      document.getElementById('edXCopy').value = p.xCopy || '';
+      document.getElementById('edLiCopy').value = p.linkedinCopy || '';
+      document.getElementById('edNotes').value = p.notes || '';
+      document.getElementById('edIncludeFooter').checked = p.includeFooter !== false;
+      document.getElementById('drawerDoneTag').classList.toggle('hidden', !p.done);
+      document.getElementById('drawerDoneBtn').textContent = p.done ? 'Undo Done' : '✓ Done';
+
+      syncImagePreview(p.imageData || '');
+      document.getElementById('drawerOverlay').classList.remove('hidden');
+      updatePreviewAndCounts();
+    }
+
+    function closeDrawer() {
+      document.getElementById('drawerOverlay').classList.add('hidden');
+      state.activePostId = null;
+      navigate(state.view);
+    }
+
+    function saveActivePostExplicit() {
+      persistState(true);
+      showToast('Post saved locally!');
+    }
+
+    function updateActiveField(field, value) {
+      const p = state.posts.find(x => x.id === state.activePostId);
+      if (!p) return;
+      p[field] = value;
+      persistState(true);
+      updatePreviewAndCounts();
+    }
+
+    function handleImagePaste(e) {
+      const items = e.clipboardData?.items || [];
+      for (const item of items) {
+        if (item.type.startsWith('image/')) {
+          readImageBlob(item.getAsFile());
+          break;
+        }
+      }
+    }
+
+    function handleImageFile(e) {
+      const f = e.target.files?.[0];
+      if (f) readImageBlob(f);
+    }
+
+    function readImageBlob(blob) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const dataUrl = String(reader.result);
+        updateActiveField('imageData', dataUrl);
+        syncImagePreview(dataUrl);
+        showToast('Image attached');
+      };
+      reader.readAsDataURL(blob);
+    }
+
+    function removeActiveImage() {
+      updateActiveField('imageData', '');
+      syncImagePreview('');
+    }
+
+    function syncImagePreview(url) {
+      const edImg = document.getElementById('edImgPreview');
+      const prevImg = document.getElementById('prevImg');
+      const rmBtn = document.getElementById('removeImgBtn');
+      if (url) {
+        edImg.src = url; edImg.classList.remove('hidden');
+        prevImg.src = url; prevImg.classList.remove('hidden');
+        rmBtn.classList.remove('hidden');
+      } else {
+        edImg.classList.add('hidden');
+        prevImg.classList.add('hidden');
+        rmBtn.classList.add('hidden');
+      }
+    }
+
+    function setPreviewTab(tab) {
+      state.previewTab = tab;
+      updatePreviewAndCounts();
+    }
+
+    function updatePreviewAndCounts() {
+      const p = state.posts.find(x => x.id === state.activePostId);
+      if (!p) return;
+      document.getElementById('edXCount').textContent = `${(p.xCopy || '').length} chars`;
+      document.getElementById('edLiCount').textContent = `${(p.linkedinCopy || '').length} chars`;
+
+      const isX = state.previewTab === 'x';
+      document.getElementById('prevTabX').className = isX
+        ? 'flex-1 py-2.5 text-xs font-bold border-b-2 border-[#0f766e] text-[#0f766e] dark:text-[#14b8a6] cursor-pointer'
+        : 'flex-1 py-2.5 text-xs font-bold text-slate-500 cursor-pointer';
+      document.getElementById('prevTabLi').className = !isX
+        ? 'flex-1 py-2.5 text-xs font-bold border-b-2 border-[#0f766e] text-[#0f766e] dark:text-[#14b8a6] cursor-pointer'
+        : 'flex-1 py-2.5 text-xs font-bold text-slate-500 cursor-pointer';
+
+      document.getElementById('prevName').textContent = state.profile.name;
+      document.getElementById('prevHandle').textContent = `${state.profile.handle} • ${state.profile.role}`;
+      document.getElementById('prevBody').textContent = getComposedCopy(p, isX ? 'x' : 'linkedin') || 'Start typing to preview...';
+    }
+
+    function duplicateActivePost() {
+      const p = state.posts.find(x => x.id === state.activePostId);
+      if (!p) return;
+      const copy = { ...structuredClone(p), id: 'post-' + Date.now(), title: `${p.title} (Copy)`, status: 'Draft', done: false };
+      state.posts.unshift(copy);
+      persistState(true);
+      openDrawer(copy.id);
+      showToast('Post duplicated');
+    }
+
+    function deleteActivePost() {
+      const p = state.posts.find(x => x.id === state.activePostId);
+      if (!p) return;
+      openConfirm('Delete post?', `Delete "${p.title}"?`, () => {
+        state.posts = state.posts.filter(x => x.id !== p.id);
+        persistState(true);
+        closeDrawer();
+        showToast('Post deleted');
+      });
+    }
+
+    // Confirm Modal
+    function openConfirm(title, message, onOk) {
+      document.getElementById('confirmTitle').textContent = title;
+      document.getElementById('confirmMessage').textContent = message;
+      confirmCallback = onOk;
+      const m = document.getElementById('confirmModal');
+      m.classList.remove('hidden'); m.classList.add('flex');
+    }
+    function closeConfirm() {
+      const m = document.getElementById('confirmModal');
+      m.classList.add('hidden'); m.classList.remove('flex');
+      confirmCallback = null;
+    }
+    document.getElementById('confirmOkBtn').addEventListener('click', () => {
+      if (typeof confirmCallback === 'function') confirmCallback();
+      closeConfirm();
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's' && state.activePostId) {
+        e.preventDefault();
+        saveActivePostExplicit();
+      }
+      if (e.key === 'Escape') {
+        if (!document.getElementById('confirmModal').classList.contains('hidden')) closeConfirm();
+        else if (!document.getElementById('drawerOverlay').classList.contains('hidden')) closeDrawer();
+      }
+    });
+
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      initLoginGate();
+    });
+  </script>
+</body>
+</html>
