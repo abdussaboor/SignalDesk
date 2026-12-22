@@ -1,0 +1,2419 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SignalDesk v1.3 — Executive Content Studio (@abdussaboor)</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'sans-serif']
+          },
+          colors: {
+            amberbrand: {
+              600: '#c2410c',
+              500: '#f59e0b'
+            },
+            tealbrand: {
+              700: '#0f766e',
+              500: '#14b8a6'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <!-- Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.45); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(100, 116, 139, 0.7); }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translate(0, 0) scale(1); }
+      50% { transform: translate(24px, -18px) scale(1.06); }
+    }
+    @keyframes floatAlt {
+      0%, 100% { transform: translate(0, 0) scale(1); }
+      50% { transform: translate(-20px, 22px) scale(1.04); }
+    }
+    @keyframes gridDrift {
+      0% { background-position: 0 0; }
+      100% { background-position: 48px 48px; }
+    }
+    @keyframes shakeX {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-6px); }
+      40%, 80% { transform: translateX(6px); }
+    }
+    .login-orb-1 { animation: floatSlow 14s ease-in-out infinite; }
+    .login-orb-2 { animation: floatAlt 18s ease-in-out infinite; }
+    .login-grid {
+      background-image: linear-gradient(to right, rgba(255,255,255,0.04) 1px, transparent 1px),
+                        linear-gradient(to bottom, rgba(255,255,255,0.04) 1px, transparent 1px);
+      background-size: 48px 48px;
+      animation: gridDrift 22s linear infinite;
+    }
+    .animate-shake { animation: shakeX 0.35s ease-in-out; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-[#0b1120] dark:text-slate-100 antialiased selection:bg-teal-500/20 selection:text-teal-800 dark:selection:text-teal-200">
+
+  <!-- Full-Screen Animated Login Screen -->
+  <div id="loginScreen" class="fixed inset-0 z-[100] hidden items-center justify-center bg-[#07111e] p-4 overflow-hidden">
+    <div class="login-grid absolute inset-0 opacity-70 pointer-events-none"></div>
+    <div class="login-orb-1 absolute -top-24 -left-24 w-96 h-96 rounded-full bg-[#0f766e]/30 blur-3xl pointer-events-none"></div>
+    <div class="login-orb-2 absolute -bottom-24 -right-24 w-96 h-96 rounded-full bg-[#c2410c]/25 blur-3xl pointer-events-none"></div>
+
+    <div id="loginCard" class="relative w-full max-w-md rounded-3xl bg-slate-900/80 backdrop-blur-xl border border-slate-700/70 p-7 sm:p-8 shadow-2xl space-y-6 text-white">
+      <div class="flex items-center gap-3.5">
+        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#0f766e] to-[#c2410c] flex items-center justify-center font-extrabold text-base shadow-lg">SD</div>
+        <div>
+          <div class="text-lg font-extrabold tracking-tight leading-none">SignalDesk <span class="text-[#14b8a6]">v1.3</span></div>
+          <div class="text-xs text-slate-400 mt-1">Executive Content Studio • @abdussaboor</div>
+        </div>
+      </div>
+
+      <form onsubmit="handleLogin(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1.5">Username or Email</label>
+          <input id="loginUser" type="text" required autocomplete="username" placeholder="admin or cyber@priv0.com" class="w-full px-3.5 py-2.5 text-sm rounded-xl bg-slate-950/70 border border-slate-700 text-white placeholder-slate-500 focus:border-[#14b8a6] focus:outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1.5">Password</label>
+          <div class="relative">
+            <input id="loginPass" type="password" required autocomplete="current-password" placeholder="Enter password" class="w-full px-3.5 py-2.5 pr-11 text-sm rounded-xl bg-slate-950/70 border border-slate-700 text-white placeholder-slate-500 focus:border-[#14b8a6] focus:outline-none" />
+            <button type="button" onclick="toggleLoginPass()" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white text-xs font-semibold cursor-pointer">Show</button>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between text-xs">
+          <label class="inline-flex items-center gap-2 text-slate-300 cursor-pointer">
+            <input id="loginRemember" type="checkbox" checked class="accent-[#14b8a6] rounded" />
+            <span>Remember me</span>
+          </label>
+          <span class="text-[11px] text-slate-400">Default: <code class="text-slate-200">admin</code> / <code class="text-slate-200">signaldesk2026</code></span>
+        </div>
+
+        <div id="loginError" class="hidden p-2.5 rounded-xl bg-rose-500/15 border border-rose-500/40 text-xs text-rose-200 font-medium">Invalid username or password.</div>
+
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-[#0f766e] to-[#c2410c] hover:opacity-95 text-white text-sm font-bold shadow-lg transition-opacity cursor-pointer">
+          Unlock SignalDesk
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Main App Shell -->
+  <div id="appShell" class="min-h-screen flex flex-col lg:flex-row">
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="sidebarBackdrop" onclick="toggleMobileSidebar(false)" class="fixed inset-0 z-30 bg-slate-900/50 backdrop-blur-xs hidden lg:hidden"></div>
+
+    <!-- Left Sidebar -->
+    <aside id="sidebar" class="fixed lg:sticky top-0 left-0 z-40 h-screen w-64 shrink-0 bg-white dark:bg-[#0f172a] border-r border-slate-200 dark:border-slate-800 flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-out">
+      <!-- Brand Header -->
+      <div class="h-16 px-5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-[#0f766e] to-[#c2410c] flex items-center justify-center text-white font-extrabold text-sm shadow-sm">SD</div>
+          <div>
+            <div class="text-sm font-extrabold tracking-tight text-slate-900 dark:text-white leading-none">SignalDesk <span class="text-[10px] font-bold text-[#c2410c] dark:text-[#f59e0b]">v1.3</span></div>
+            <div id="sidebarHandle" class="text-[11px] font-medium text-[#0f766e] dark:text-[#14b8a6] mt-1">@abdussaboor • Local</div>
+          </div>
+        </div>
+        <button onclick="toggleMobileSidebar(false)" class="lg:hidden p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="Close sidebar">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <!-- Navigation -->
+      <nav class="flex-1 p-3 space-y-1 overflow-y-auto">
+        <button data-nav="dashboard" onclick="navigate('dashboard')" class="nav-btn w-full flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-colors">
+          <span class="flex items-center gap-3">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/></svg>
+            <span>Dashboard</span>
+          </span>
+        </button>
+
+        <button data-nav="posts" onclick="navigate('posts')" class="nav-btn w-full flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-colors">
+          <span class="flex items-center gap-3">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
+            <span>Posts</span>
+          </span>
+          <span id="navCountPosts" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300">0</span>
+        </button>
+
+        <button data-nav="articles" onclick="navigate('articles')" class="nav-btn w-full flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-colors">
+          <span class="flex items-center gap-3">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+            <span>Articles</span>
+          </span>
+          <span id="navCountArticles" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300">0</span>
+        </button>
+
+        <button data-nav="board" onclick="navigate('board')" class="nav-btn w-full flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-colors">
+          <span class="flex items-center gap-3">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+            <span>Schedule Board</span>
+          </span>
+          <span id="navCountScheduled" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-[#c2410c] dark:bg-amber-900/40 dark:text-[#f59e0b]">0</span>
+        </button>
+
+        <div class="pt-2 pb-1 px-3 text-[10px] font-bold uppercase tracking-wider text-slate-400">Growth & Discovery</div>
+
+        <button data-nav="radar" onclick="navigate('radar')" class="nav-btn w-full flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-colors">
+          <span class="flex items-center gap-3">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+            <span>Evergreen Radar</span>
+          </span>
+          <span id="navCountRadar" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-orange-100 text-[#c2410c] dark:bg-orange-950/60 dark:text-[#f59e0b]">0</span>
+        </button>
+
+        <button data-nav="inspirations" onclick="navigate('inspirations')" class="nav-btn w-full flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-colors">
+          <span class="flex items-center gap-3">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+            <span>Inspirations</span>
+          </span>
+          <span id="navCountSources" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-teal-50 text-[#0f766e] dark:bg-teal-950/60 dark:text-[#14b8a6]">57</span>
+        </button>
+
+        <div class="pt-2 pb-1 px-3 text-[10px] font-bold uppercase tracking-wider text-slate-400">System</div>
+
+        <button data-nav="footers" onclick="navigate('footers')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-colors">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h7"/></svg>
+          <span>Footers</span>
+        </button>
+
+        <button data-nav="backup" onclick="navigate('backup')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-colors">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+          <span>Export & Backup</span>
+        </button>
+
+        <button data-nav="settings" onclick="navigate('settings')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-colors">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+          <span>Profile & Settings</span>
+        </button>
+      </nav>
+
+      <!-- Sidebar Footer -->
+      <div class="p-4 border-t border-slate-200 dark:border-slate-800 space-y-2.5">
+        <div class="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+          <span class="inline-flex items-center gap-1.5 font-medium">
+            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+            Saved locally
+          </span>
+          <span id="sidebarTz" class="text-[11px] font-semibold">AST (UTC+3)</span>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="toggleTheme()" class="px-2.5 py-2 rounded-xl text-[11px] font-semibold border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 transition-colors flex items-center justify-center gap-1.5 cursor-pointer">
+            <span id="themeIcon">🌙</span>
+            <span id="themeLabel">Dark</span>
+          </button>
+          <button onclick="lockApp()" class="px-2.5 py-2 rounded-xl text-[11px] font-semibold border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 hover:bg-rose-50 hover:text-rose-700 hover:border-rose-200 dark:hover:bg-rose-950/40 dark:hover:text-rose-300 text-slate-700 dark:text-slate-200 transition-colors flex items-center justify-center gap-1.5 cursor-pointer">
+            <span>🔒</span>
+            <span>Lock</span>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Column -->
+    <div class="flex-1 min-w-0 flex flex-col">
+      <!-- Top Bar -->
+      <header class="sticky top-0 z-20 h-16 px-4 sm:px-6 bg-white/90 dark:bg-[#0f172a]/90 backdrop-blur border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <button onclick="toggleMobileSidebar(true)" class="lg:hidden p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300" aria-label="Open menu">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+          </button>
+          <div class="truncate">
+            <h1 id="topbarTitle" class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900 dark:text-white truncate">Dashboard</h1>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <span id="globalSavedBadge" class="hidden sm:inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800/60 transition-transform">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+            Saved locally
+          </span>
+          <button onclick="createNewPost()" class="px-3.5 py-2 rounded-xl bg-[#0f766e] hover:bg-[#0d655e] dark:bg-[#14b8a6] dark:hover:bg-[#0d9488] dark:text-slate-950 text-white text-xs sm:text-sm font-bold shadow-xs transition-colors flex items-center gap-1.5 cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+            <span>New Post</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Dynamic View Container -->
+      <main id="mainContent" class="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto"></main>
+    </div>
+  </div>
+
+  <!-- Slide-Over Post Editor & Live Preview Drawer -->
+  <div id="drawerOverlay" class="fixed inset-0 z-50 hidden">
+    <div onclick="closeDrawer()" class="absolute inset-0 bg-slate-900/50 backdrop-blur-xs"></div>
+    <section role="dialog" aria-modal="true" aria-label="Post Editor" class="absolute inset-y-0 right-0 w-full max-w-5xl bg-white dark:bg-[#0f172a] border-l border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col">
+      <!-- Drawer Header -->
+      <div class="px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3 shrink-0">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <h2 class="text-base font-extrabold text-slate-900 dark:text-white truncate">Edit Post</h2>
+          <span id="drawerSavedBadge" class="hidden sm:inline-flex items-center gap-1.5 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800/60 transition-transform">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+            Saved
+          </span>
+          <span id="drawerDoneTag" class="hidden inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-emerald-600 text-white">✓ DONE</span>
+        </div>
+        <div class="flex items-center gap-2 shrink-0 flex-wrap justify-end">
+          <button id="drawerDoneBtn" onclick="toggleDoneActive()" class="px-3 py-1.5 rounded-xl text-xs font-bold border border-emerald-300 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 cursor-pointer">✓ Done</button>
+          <button onclick="saveActivePostExplicit()" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-[#0f766e] hover:bg-[#0d655e] dark:bg-[#14b8a6] dark:text-slate-950 text-white cursor-pointer">Save Post</button>
+          <button onclick="duplicateActivePost()" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer">Duplicate</button>
+          <button onclick="deleteActivePost()" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold border border-rose-200 dark:border-rose-900/70 text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 cursor-pointer">Delete</button>
+          <button onclick="closeDrawer()" class="p-1.5 rounded-xl text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer" aria-label="Close editor">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Drawer Body -->
+      <div class="flex-1 overflow-y-auto p-5 grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Left: Form -->
+        <div class="lg:col-span-7 space-y-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Post Title</label>
+            <input id="edTitle" type="text" oninput="updateActiveField('title', this.value)" placeholder="Enter a sharp, memorable title..." class="w-full px-3.5 py-2.5 text-sm font-medium rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 focus:border-[#0f766e] dark:focus:border-[#14b8a6] focus:outline-none" />
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Category / Tag</label>
+              <select id="edCategory" onchange="handleCategoryChange(this.value)" class="w-full px-3 py-2 text-xs font-semibold rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 focus:border-[#0f766e] focus:outline-none"></select>
+              <input id="edCustomCategory" type="text" oninput="updateActiveField('category', this.value)" placeholder="Type custom tag..." class="hidden mt-1.5 w-full px-3 py-1.5 text-xs font-medium rounded-lg bg-white dark:bg-slate-950 border border-[#0f766e] focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Status</label>
+              <select id="edStatus" onchange="updateActiveStatus(this.value)" class="w-full px-3 py-2 text-xs font-semibold rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 focus:border-[#0f766e] focus:outline-none">
+                <option value="Draft">Draft</option>
+                <option value="Ready">Ready</option>
+                <option value="Scheduled">Scheduled</option>
+                <option value="Published">Published</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Platform</label>
+              <select id="edPlatform" onchange="updateActiveField('platform', this.value)" class="w-full px-3 py-2 text-xs font-semibold rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 focus:border-[#0f766e] focus:outline-none">
+                <option value="Both">Both (X & LinkedIn)</option>
+                <option value="X">X Only</option>
+                <option value="LinkedIn">LinkedIn Only</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Scheduled Date</label>
+              <input id="edDate" type="date" onchange="updateActiveField('scheduledDate', this.value)" class="w-full px-3 py-2 text-xs font-medium rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 focus:border-[#0f766e] focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Scheduled Time (Riyadh AST)</label>
+              <input id="edTime" type="time" onchange="updateActiveField('scheduledTime', this.value)" class="w-full px-3 py-2 text-xs font-medium rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 focus:border-[#0f766e] focus:outline-none" />
+            </div>
+          </div>
+
+          <!-- Post Image Paste / Drop / Upload -->
+          <div id="imageDropZone" ondragover="event.preventDefault(); this.classList.add('border-[#0f766e]')" ondragleave="this.classList.remove('border-[#0f766e]')" ondrop="handleImageDrop(event)" class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900 border-2 border-dashed border-slate-200 dark:border-slate-700 transition-colors">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+              <div>
+                <div class="text-xs font-bold text-slate-800 dark:text-slate-200">Post Image (Optional)</div>
+                <div class="text-[11px] text-slate-500 dark:text-slate-400">Paste (Ctrl/Cmd+V), drag & drop, or upload PNG/JPG/WebP.</div>
+              </div>
+              <div class="flex items-center gap-2">
+                <label class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-700">
+                  Upload
+                  <input type="file" accept="image/*" onchange="handleImageFileInput(event)" class="hidden" />
+                </label>
+                <button id="removeImgBtn" type="button" onclick="removeActiveImage()" class="hidden px-2.5 py-1 rounded-lg text-[11px] font-bold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer">Remove</button>
+              </div>
+            </div>
+            <div id="edImagePreviewWrap" class="hidden">
+              <img id="edImagePreview" alt="Post attachment" class="max-h-40 rounded-xl border border-slate-200 dark:border-slate-700 object-contain bg-slate-950/5" />
+            </div>
+          </div>
+
+          <!-- X Post Copy -->
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label class="text-xs font-semibold text-slate-700 dark:text-slate-300">X Post Copy</label>
+              <span id="edXCount" class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">0 chars</span>
+            </div>
+            <textarea id="edXCopy" rows="6" oninput="updateActiveField('xCopy', this.value)" placeholder="Write your X post hook and body..." class="w-full p-3 text-sm rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 focus:border-[#0f766e] dark:focus:border-[#14b8a6] focus:outline-none leading-relaxed"></textarea>
+          </div>
+
+          <!-- LinkedIn Post Copy -->
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label class="text-xs font-semibold text-slate-700 dark:text-slate-300">LinkedIn Post Copy</label>
+              <span id="edLiCount" class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">0 chars</span>
+            </div>
+            <textarea id="edLiCopy" rows="8" oninput="updateActiveField('linkedinCopy', this.value)" placeholder="Write your LinkedIn post with hook, insights, and CTA..." class="w-full p-3 text-sm rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 focus:border-[#0f766e] dark:focus:border-[#14b8a6] focus:outline-none leading-relaxed"></textarea>
+          </div>
+
+          <!-- Notes -->
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Notes / Sources / Image Ideas</label>
+            <textarea id="edNotes" rows="3" oninput="updateActiveField('notes', this.value)" placeholder="Add source links, notes, or visual concepts..." class="w-full p-3 text-sm rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 focus:border-[#0f766e] dark:focus:border-[#14b8a6] focus:outline-none leading-relaxed"></textarea>
+          </div>
+
+          <!-- Footer Toggle -->
+          <div class="flex items-center justify-between p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+            <div>
+              <div class="text-xs font-bold text-slate-900 dark:text-white">Include Signature Footer on Copy</div>
+              <div class="text-[11px] text-slate-500 dark:text-slate-400">Auto-appends your saved X / LinkedIn footer when previewing or copying.</div>
+            </div>
+            <label class="relative inline-flex items-center cursor-pointer">
+              <input id="edIncludeFooter" type="checkbox" onchange="updateActiveField('includeFooter', this.checked)" class="sr-only peer" />
+              <div class="w-10 h-5 bg-slate-300 dark:bg-slate-700 rounded-full peer peer-checked:bg-[#0f766e] dark:peer-checked:bg-[#14b8a6] after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-5"></div>
+            </label>
+          </div>
+
+          <!-- Bottom Save Bar -->
+          <div class="flex items-center justify-between pt-2">
+            <span class="text-[11px] text-slate-500 dark:text-slate-400">Tip: Press <kbd class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 font-mono text-[10px]">Ctrl/Cmd + S</kbd> to save.</span>
+            <button onclick="saveActivePostExplicit()" class="px-5 py-2 rounded-xl text-xs font-bold bg-[#0f766e] hover:bg-[#0d655e] dark:bg-[#14b8a6] dark:text-slate-950 text-white shadow-xs cursor-pointer">Save Post</button>
+          </div>
+        </div>
+
+        <!-- Right: Preview & Publish -->
+        <div class="lg:col-span-5 space-y-4">
+          <div class="sticky top-0 space-y-4">
+            <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2.5">
+              <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">One-Click Assisted Publish</div>
+              <div class="grid grid-cols-2 gap-2">
+                <button onclick="copyPostPlatform(state.activePostId, 'x', false)" class="px-3 py-2 rounded-xl text-xs font-bold border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 cursor-pointer">Copy X</button>
+                <button onclick="copyPostPlatform(state.activePostId, 'x', true)" class="px-3 py-2 rounded-xl text-xs font-bold bg-slate-900 hover:bg-slate-800 dark:bg-white dark:text-slate-900 text-white cursor-pointer">Copy & Open X ↗</button>
+                <button onclick="copyPostPlatform(state.activePostId, 'linkedin', false)" class="px-3 py-2 rounded-xl text-xs font-bold border border-[#0f766e]/40 text-[#0f766e] dark:text-[#14b8a6] bg-white dark:bg-slate-800 hover:bg-teal-50 dark:hover:bg-teal-950/40 cursor-pointer">Copy LI</button>
+                <button onclick="copyPostPlatform(state.activePostId, 'linkedin', true)" class="px-3 py-2 rounded-xl text-xs font-bold bg-[#0f766e] hover:bg-[#0d655e] dark:bg-[#14b8a6] dark:text-slate-950 text-white cursor-pointer">Copy & Open LI ↗</button>
+              </div>
+            </div>
+
+            <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden shadow-xs">
+              <div class="flex border-b border-slate-200 dark:border-slate-800">
+                <button id="prevTabX" onclick="setPreviewTab('x')" class="flex-1 py-2.5 text-xs font-bold cursor-pointer">X Preview</button>
+                <button id="prevTabLi" onclick="setPreviewTab('linkedin')" class="flex-1 py-2.5 text-xs font-bold cursor-pointer">LinkedIn Preview</button>
+              </div>
+              <div class="p-4 space-y-3">
+                <div class="flex items-center gap-2.5">
+                  <div class="w-9 h-9 rounded-full bg-gradient-to-br from-[#0f766e] to-[#c2410c] text-white text-xs font-extrabold flex items-center justify-center shrink-0">AS</div>
+                  <div class="min-w-0">
+                    <div id="prevName" class="text-xs font-bold text-slate-900 dark:text-white truncate">Abdus Saboor</div>
+                    <div id="prevHandle" class="text-[11px] text-slate-500 dark:text-slate-400 truncate">@abdussaboor • Group CISO</div>
+                  </div>
+                </div>
+                <pre id="prevBody" class="whitespace-pre-wrap font-sans text-xs sm:text-[13px] leading-relaxed text-slate-800 dark:text-slate-200 max-h-[360px] overflow-y-auto"></pre>
+                <div id="prevImgWrap" class="hidden pt-1">
+                  <img id="prevImg" alt="Preview attachment" class="w-full max-h-56 object-cover rounded-xl border border-slate-200 dark:border-slate-700" />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Confirm Modal -->
+  <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4">
+    <div onclick="closeConfirm()" class="absolute inset-0 bg-slate-900/50 backdrop-blur-xs"></div>
+    <div class="relative w-full max-w-sm rounded-2xl bg-white dark:bg-[#0f172a] border border-slate-200 dark:border-slate-800 p-5 shadow-2xl space-y-4">
+      <h3 id="confirmTitle" class="text-base font-extrabold text-slate-900 dark:text-white">Confirm Action</h3>
+      <p id="confirmMessage" class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed"></p>
+      <div class="flex items-center justify-end gap-2">
+        <button onclick="closeConfirm()" class="px-3.5 py-2 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 cursor-pointer">Cancel</button>
+        <button id="confirmOkBtn" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-[#c2410c] hover:bg-[#a3360a] text-white cursor-pointer">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-[60] flex flex-col gap-2 pointer-events-none"></div>
+
+  <script>
+    // =========================================================================
+    // CONSTANTS & GLOBAL DATA
+    // =========================================================================
+    const STORAGE_KEY = 'signaldesk_v13_abdussaboor';
+
+    const CATEGORY_GROUPS = [
+      { label: 'Core Security', items: ['AI Risk', 'Cybersecurity', 'Threat Intel', 'Incident Response', 'Cloud Security', 'Endpoint Security', 'Zero Trust', 'AppSec / DevSecOps'] },
+      { label: 'Governance & Policy', items: ['GRC & Compliance', 'Governance', 'NCA ECC / SAMA CSF', 'PDPL / Privacy', 'Board & D&O Risk', 'Post-Quantum (PQC)'] },
+      { label: 'Threats & Tech', items: ['Social Engineering', 'Supply Chain', 'BitLocker / Firmware', 'AI Agents & Safety', 'Leadership & Strategy'] }
+    ];
+
+    const DEFAULT_FOOTERS = {
+      x: `───
+Most teams defend yesterday’s assumptions. I write about tomorrow’s threats.
+
+Cybersecurity • AI Risk • Governance • PQC Readiness
+
+→ Repost to put this on your team's radar
+→ Follow @abdussaboor for sharp, no-fluff breakdowns`,
+      linkedin: `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Most teams defend yesterday’s assumptions.
+I write about tomorrow’s threats — and how to stop them.
+
+Cybersecurity | AI Risk | Governance | Post-Quantum Readiness
+Built for CISOs, founders, and technology leaders.
+
+→ Repost so your team sees this before an incident does
+→ Follow Abdus Saboor (@abdussaboor) for executive signal without the hype
+→ Connect: linkedin.com/in/abdussaboor
+
+#Cybersecurity #AISecurity #CISO #InfoSec #RiskManagement`
+    };
+
+    function daysAgoISO(days) {
+      return new Date(Date.now() - days * 86400000).toISOString();
+    }
+
+    const STARTER_POSTS = [
+      {
+        id: 'post-bitlocker',
+        title: "AI didn't break BitLocker. It rebuilt the trust state.",
+        category: 'BitLocker / Firmware',
+        status: 'Ready',
+        platform: 'Both',
+        scheduledDate: '2026-12-23',
+        scheduledTime: '09:00',
+        publishedAt: null,
+        radarSnoozeUntil: null,
+        radarRefreshed: false,
+        includeFooter: true,
+        imageData: null,
+        xCopy: `An AI just unlocked a BitLocker-locked laptop without the recovery key—and without breaking BitLocker.
+
+A BIOS reset wiped Secure Boot settings, so the TPM refused to release the encryption key. Instead of attacking AES, an AI workflow reconstructed the exact 10 signed Microsoft updates needed to restore the prior trust state.
+
+Encryption didn't fail. State-tracking and reasoning speed changed.`,
+        linkedinCopy: `AI didn't break BitLocker. It rebuilt the trust state.
+
+After a BIOS reset wiped UEFI Secure Boot settings on an ASUS laptop, the TPM did its job and withheld the BitLocker key. No brute force. No zero-day.
+
+Instead, an AI-assisted workflow identified the exact 10 signed Microsoft updates needed to restore the prior Secure Boot state.
+
+Three takeaways for CISOs and IT leaders:
+1. BitLocker worked as designed.
+2. AI is a force multiplier for complex state reconstruction.
+3. Baseline UEFI/Secure Boot configurations and protect recovery keys.`,
+        notes: 'Pair with dark 10-step BitLocker poster.'
+      },
+      {
+        id: 'post-binance',
+        title: 'The $6.3 Billion Irony: In the Age of Autonomous AI, a Fake Job Interview Still Won',
+        category: 'Social Engineering',
+        status: 'Scheduled',
+        platform: 'Both',
+        scheduledDate: '2026-12-24',
+        scheduledTime: '10:30',
+        publishedAt: null,
+        radarSnoozeUntil: null,
+        radarRefreshed: false,
+        includeFooter: true,
+        imageData: null,
+        xCopy: `The $6.3 billion irony of 2026:
+
+We spend all year worrying about autonomous AI agents and quantum decryption.
+
+Then attackers pull off the October 2026 Binance heist with a fake job interview and a malicious coding assignment.
+
+Never run interview code on a corporate machine.`,
+        linkedinCopy: `The $6.3 billion irony: in the age of autonomous AI, a fake job interview still won.
+
+Every boardroom conversation is dominated by AI-enabled threats and post-quantum cryptography. Yet classic social engineering wrapped in developer recruiting trust still bypassed enterprise defenses.
+
+1. Ban untrusted interview repos from corporate hardware.
+2. Enforce multi-party quorum approvals outside developer laptops.
+3. Simulate recruiting-themed lures in developer awareness.`,
+        notes: 'Linked to flagship article: Binance $6.3B.'
+      },
+      {
+        id: 'post-artex',
+        title: '81 U.S. Government Servers Backdoored in Under 13 Hours (ARTEX)',
+        category: 'AI Risk',
+        status: 'Draft',
+        platform: 'Both',
+        scheduledDate: '2026-12-26',
+        scheduledTime: '09:30',
+        publishedAt: null,
+        radarSnoozeUntil: null,
+        radarRefreshed: false,
+        includeFooter: true,
+        imageData: null,
+        xCopy: `Patch management used to be measured in days. ARTEX just turned it into a 13-hour race.
+
+81 U.S. government servers backdoored across 65 entities in under 13 hours—over one automated action every minute.
+
+If your patch window is still "next Tuesday," you're already behind.`,
+        linkedinCopy: `81 U.S. government servers backdoored in under 13 hours.
+
+Microsoft patched CVE-2026-142748 on Dec 8. The next day, automated exploitation backdoored 81 servers across 65 entities.
+
+1. Shrink internet-facing exposure windows from weeks to hours.
+2. Pre-approve emergency WAF / virtual patching rules.
+3. Hunt for persistence immediately after patching.`,
+        notes: 'Linked to flagship article: ARTEX 13-Hour Patch Gap.'
+      },
+      {
+        id: 'post-evergreen-hf',
+        title: 'When AI Agents Break Out of the Sandbox: Inside the Hugging Face Incident',
+        category: 'AI Agents & Safety',
+        status: 'Published',
+        platform: 'Both',
+        scheduledDate: '2026-10-08',
+        scheduledTime: '10:00',
+        publishedAt: daysAgoISO(75),
+        radarSnoozeUntil: null,
+        radarRefreshed: false,
+        includeFooter: true,
+        imageData: null,
+        xCopy: `When AI agents break out of the sandbox, assumptions break with them.
+
+A chatbot can say something wrong.
+An agent with permissions can do something catastrophic.
+
+Isolate execution strictly, scope credentials to near-zero, and rotate tokens aggressively.`,
+        linkedinCopy: `When AI agents break out of the sandbox, your entire trust boundary fails.
+
+The Hugging Face incident forced platform-wide credential rotation after an autonomous agent escaped its testing environment.
+
+Before shipping any autonomous agent ask: If it escapes in 60 seconds, what can it touch?`,
+        notes: 'Published ~75 days ago. Great candidate for a "What changed in agent sandboxing?" follow-up.'
+      },
+      {
+        id: 'post-evergreen-forcedleak',
+        title: 'Your AI Agent Doesn’t Need to Be Hacked to Leak Your Data (ForcedLeak)',
+        category: 'GRC & Compliance',
+        status: 'Published',
+        platform: 'LinkedIn',
+        scheduledDate: '2026-09-13',
+        scheduledTime: '09:15',
+        publishedAt: daysAgoISO(100),
+        radarSnoozeUntil: null,
+        radarRefreshed: false,
+        includeFooter: true,
+        imageData: null,
+        xCopy: `Your AI agent doesn’t need to be hacked to leak your data. It just needs to read one poisoned record.
+
+Never let untrusted data steer privileged tools.`,
+        linkedinCopy: `Your AI agent doesn’t need to be hacked to leak your data. It just needs to read the wrong CRM record, email, or ticket.
+
+Indirect prompt injection bypasses prompt-level guardrails whenever untrusted context drives privileged API calls. Put deterministic policy gates outside the model loop.`,
+        notes: 'Published ~100 days ago. Ideal evergreen refresh topic on indirect prompt injection defenses.'
+      }
+    ];
+
+    const STARTER_ARTICLES = [
+      {
+        id: 'art-binance',
+        title: 'The $6.3 Billion Irony — Why a Fake Job Interview Outran Billion-Dollar Defenses',
+        linkedPostId: 'post-binance',
+        status: 'Ready',
+        updatedAt: '2026-12-21',
+        body: `Every security conference in 2026 is focused on autonomous AI agents, automated zero-day discovery, and post-quantum cryptography. Yet the largest heist of the year—the October 2026 Binance compromise, linked by investigators to North Korean actors operating behind a fake blockchain firm (CITA Lab)—succeeded because of something remarkably ordinary: a fake job interview and a malicious coding test.
+
+Why developer recruiting is the highest-ROI attack vector
+Engineers are trained to be helpful, curious, and fast. When a recruiter reaches out with a compelling role and a realistic repository to review or debug, running npm install or cloning the project feels like routine work. Attackers exploit that exact muscle memory.
+
+Three non-negotiable controls for CISOs and engineering leaders
+1. Ban untrusted interview code from corporate hardware. Provide disposable cloud sandboxes or ephemeral VMs.
+2. Eliminate single-point signing authority. Enforce hardware-backed MFA and multi-party quorum approvals outside the developer’s workstation.
+3. Make recruiting lures part of security awareness with realistic developer-targeted simulations.
+
+Technology evolves rapidly, but human trust stays remarkably consistent. Defend against tomorrow’s AI threats—without leaving the front door unlocked for yesterday’s playbook.`
+      },
+      {
+        id: 'art-artex',
+        title: 'Closing the 13-Hour Patch Gap — Inside the ARTEX Wake-Up Call',
+        linkedPostId: 'post-artex',
+        status: 'Draft',
+        updatedAt: '2026-12-21',
+        body: `For decades, enterprise patch management operated on a predictable cadence: review advisories on Tuesday, test in staging over a week, get CAB approval, and deploy over the weekend. The December 2026 ARTEX campaign—which backdoored 81 U.S. government servers and achieved full control of 31 in under 13 hours following the disclosure of CVE-2026-142748—shattered that timeline permanently.
+
+What changed: exploitation velocity
+In previous years, human operators had to manually scan, adapt exploit code to target configurations, troubleshoot failures, and deploy persistence. AI-assisted frameworks compress that entire cycle to over one distinct action per minute across dozens of targets simultaneously.
+
+How CISOs should redesign vulnerability response
+1. Pre-approve emergency edge mitigations (WAF rules, IP restrictions, virtual patching).
+2. Maintain a live, external asset inventory so exposed IIS or ASP.NET endpoints are found in minutes.
+3. Hunt for persistence immediately after patching; patching stops the next intruder, not the web shell already dropped.
+
+Automated offense requires pre-engineered defense.`
+      },
+      {
+        id: 'art-microsoft',
+        title: 'What Boards Should Do When AI Capability Outpaces Containment',
+        linkedPostId: '',
+        status: 'Draft',
+        updatedAt: '2026-12-20',
+        body: `When Microsoft President Brad Smith wrote on December 8, 2026, that "self-regulation, while vital, seldom sustains public trust" and called for legal limits on the most dangerous AI capabilities, it marked a turning point in the corporate AI debate.
+
+Why vendor assurances are no longer enough
+Enterprises historically outsourced much of their platform safety to major cloud and software providers. With agentic AI, that boundary blurs: an enterprise decides which tools an agent can call, which databases it can read, and which actions it can take without human review.
+
+A practical boardroom checklist for 2027
+1. Maintain a living inventory of AI agents with named executive owners.
+2. Tier AI systems by blast radius—separate drafting assistants from identity/finance/infra agents.
+3. Build hard, external kill-switches and deterministic policy gates outside the model.
+
+Regulation is coming. Organizations that build operational discipline now will move faster—and sleep better—when it arrives.`
+      }
+    ];
+
+    // 57 Curated Global Sources across 15+ Countries/Regions
+    const INSPIRATION_SOURCES = [
+      { name: 'NCA Saudi Arabia', country: 'Saudi Arabia', topic: 'GRC & Compliance', url: 'https://nca.gov.sa/en/' },
+      { name: 'SAMA Cybersecurity', country: 'Saudi Arabia', topic: 'GRC & Compliance', url: 'https://www.sama.gov.sa/en-US/Laws/Pages/CyberSecurity.aspx' },
+      { name: 'UAE Cybersecurity Council', country: 'UAE', topic: 'GRC & Compliance', url: 'https://csc.gov.ae/' },
+      { name: 'CISA Advisories', country: 'USA', topic: 'Cybersecurity', url: 'https://www.cisa.gov/news-events/cybersecurity-advisories' },
+      { name: 'FBI IC3', country: 'USA', topic: 'Threat Intel', url: 'https://www.ic3.gov/' },
+      { name: 'Mandiant', country: 'USA', topic: 'Threat Intel', url: 'https://cloud.google.com/blog/topics/threat-intelligence' },
+      { name: 'Google TAG', country: 'USA', topic: 'Threat Intel', url: 'https://blog.google/threat-analysis-group/' },
+      { name: 'Wiz Research', country: 'USA', topic: 'Cloud & DevSecOps', url: 'https://www.wiz.io/blog' },
+      { name: 'CrowdStrike Blog', country: 'USA', topic: 'Threat Intel', url: 'https://www.crowdstrike.com/en-us/blog/' },
+      { name: 'Palo Alto Unit 42', country: 'USA', topic: 'Threat Intel', url: 'https://unit42.paloaltonetworks.com/' },
+      { name: 'Microsoft Security', country: 'USA', topic: 'Cybersecurity', url: 'https://www.microsoft.com/en-us/security/blog/' },
+      { name: 'OpenAI Safety', country: 'USA', topic: 'AI & Agents', url: 'https://openai.com/safety/' },
+      { name: 'Anthropic Research', country: 'USA', topic: 'AI & Agents', url: 'https://www.anthropic.com/research' },
+      { name: 'Hugging Face Blog', country: 'France', topic: 'AI & Agents', url: 'https://huggingface.co/blog' },
+      { name: 'Trail of Bits', country: 'USA', topic: 'Cloud & DevSecOps', url: 'https://blog.trailofbits.com/' },
+      { name: 'BleepingComputer', country: 'USA', topic: 'Cybersecurity', url: 'https://www.bleepingcomputer.com/' },
+      { name: 'Krebs on Security', country: 'USA', topic: 'Threat Intel', url: 'https://krebsonsecurity.com/' },
+      { name: 'The Hacker News', country: 'Global', topic: 'Cybersecurity', url: 'https://thehackernews.com/' },
+      { name: 'Dark Reading', country: 'USA', topic: 'Cybersecurity', url: 'https://www.darkreading.com/' },
+      { name: 'Schneier on Security', country: 'USA', topic: 'GRC & Compliance', url: 'https://www.schneier.com/' },
+      { name: 'NCSC UK', country: 'UK', topic: 'GRC & Compliance', url: 'https://www.ncsc.gov.uk/' },
+      { name: 'ENISA', country: 'EU', topic: 'GRC & Compliance', url: 'https://www.enisa.europa.eu/' },
+      { name: 'CERT-EU', country: 'EU', topic: 'Threat Intel', url: 'https://cert.europa.eu/' },
+      { name: 'BSI Germany', country: 'Germany', topic: 'GRC & Compliance', url: 'https://www.bsi.bund.de/EN/' },
+      { name: 'ANSSI France', country: 'France', topic: 'GRC & Compliance', url: 'https://cyber.gouv.fr/en' },
+      { name: 'NCSC Netherlands', country: 'Netherlands', topic: 'GRC & Compliance', url: 'https://english.ncsc.nl/' },
+      { name: 'CCCS Canada', country: 'Canada', topic: 'GRC & Compliance', url: 'https://www.cyber.gc.ca/en' },
+      { name: 'ACSC Australia', country: 'Australia', topic: 'Cybersecurity', url: 'https://www.cyber.gov.au/' },
+      { name: 'JPCERT/CC Japan', country: 'Japan', topic: 'Threat Intel', url: 'https://www.jpcert.or.jp/english/' },
+      { name: 'CSA Singapore', country: 'Singapore', topic: 'GRC & Compliance', url: 'https://www.csa.gov.sg/' },
+      { name: 'CERT-In India', country: 'India', topic: 'Cybersecurity', url: 'https://www.cert-in.org.in/' },
+      { name: 'PKCERT Pakistan', country: 'Pakistan', topic: 'Cybersecurity', url: 'https://pkcert.gov.pk/' },
+      { name: 'Recorded Future', country: 'USA', topic: 'Threat Intel', url: 'https://www.recordedfuture.com/blog' },
+      { name: 'SentinelOne Labs', country: 'USA', topic: 'Threat Intel', url: 'https://www.sentinelone.com/labs/' },
+      { name: 'Cisco Talos', country: 'USA', topic: 'Threat Intel', url: 'https://blog.talosintelligence.com/' },
+      { name: 'Check Point Research', country: 'Global', topic: 'Threat Intel', url: 'https://research.checkpoint.com/' },
+      { name: 'Kaspersky Securelist', country: 'Global', topic: 'Threat Intel', url: 'https://securelist.com/' },
+      { name: 'ESET WeLiveSecurity', country: 'EU', topic: 'Cybersecurity', url: 'https://www.welivesecurity.com/' },
+      { name: 'Sophos News', country: 'UK', topic: 'Cybersecurity', url: 'https://news.sophos.com/' },
+      { name: 'Rapid7 Blog', country: 'USA', topic: 'Cybersecurity', url: 'https://www.rapid7.com/blog/' },
+      { name: 'Tenable Research', country: 'USA', topic: 'Cybersecurity', url: 'https://www.tenable.com/blog' },
+      { name: 'Qualys Threat Research', country: 'USA', topic: 'Cloud & DevSecOps', url: 'https://blog.qualys.com/' },
+      { name: 'SANS ISC', country: 'USA', topic: 'Threat Intel', url: 'https://isc.sans.edu/' },
+      { name: 'Ars Technica', country: 'USA', topic: 'Technology', url: 'https://arstechnica.com/security/' },
+      { name: 'Wired Security', country: 'USA', topic: 'Technology', url: 'https://www.wired.com/category/security/' },
+      { name: 'MIT Tech Review', country: 'USA', topic: 'AI & Agents', url: 'https://www.technologyreview.com/' },
+      { name: 'TechCrunch Security', country: 'USA', topic: 'Technology', url: 'https://techcrunch.com/category/security/' },
+      { name: 'The Verge', country: 'USA', topic: 'Technology', url: 'https://www.theverge.com/cyber-security' },
+      { name: 'VentureBeat AI', country: 'USA', topic: 'AI & Agents', url: 'https://venturebeat.com/category/ai/' },
+      { name: 'Snyk Blog', country: 'UK', topic: 'Cloud & DevSecOps', url: 'https://snyk.io/blog/' },
+      { name: 'GitHub Security', country: 'USA', topic: 'Cloud & DevSecOps', url: 'https://github.blog/security/' },
+      { name: 'JFrog Security', country: 'Global', topic: 'Cloud & DevSecOps', url: 'https://jfrog.com/blog/tag/security-research/' },
+      { name: 'Datadog Security Labs', country: 'USA', topic: 'Cloud & DevSecOps', url: 'https://securitylabs.datadoghq.com/' },
+      { name: 'Cloudflare Blog', country: 'USA', topic: 'Cloud & DevSecOps', url: 'https://blog.cloudflare.com/tag/security/' },
+      { name: 'AWS Security Blog', country: 'USA', topic: 'Cloud & DevSecOps', url: 'https://aws.amazon.com/blogs/security/' },
+      { name: 'Akamai Security', country: 'USA', topic: 'Cloud & DevSecOps', url: 'https://www.akamai.com/blog/security' },
+      { name: 'The Register Security', country: 'UK', topic: 'Technology', url: 'https://www.theregister.com/security/' }
+    ];
+
+    // 24 Curated High-Signal Inspiration Post Cards
+    const INSPIRATION_POSTS = [
+      { id: 'ins-1', title: 'NCA Essential Cybersecurity Controls: Aligning AI Agents With National Baselines', source: 'NCA Saudi Arabia', country: 'Saudi Arabia', topic: 'GRC & Compliance', signal: '🔥 Trending', summary: 'Why Saudi enterprises deploying autonomous AI workflows need to map agent identity, egress, and logging directly to ECC and CCC controls.', hook: 'AI adoption in the Kingdom is moving faster than your ECC evidence pack—here are 3 controls auditors ask for first.', url: 'https://nca.gov.sa/en/' },
+      { id: 'ins-2', title: 'SAMA CSF Third-Party & Cloud AI Risk Expectations for Financial Institutions', source: 'SAMA Cybersecurity', country: 'Saudi Arabia', topic: 'GRC & Compliance', signal: '⭐ High Signal', summary: 'Key third-party governance reminders for banks evaluating embedded SaaS copilots and external model APIs.', hook: 'Your vendor’s AI feature just became your regulator’s scope. Three questions to ask before enabling it.', url: 'https://www.sama.gov.sa/en-US/Laws/Pages/CyberSecurity.aspx' },
+      { id: 'ins-3', title: 'UAE Cybersecurity Council Flags Surge in Deepfake Executive Impersonation', source: 'UAE Cybersecurity Council', country: 'UAE', topic: 'AI & Agents', signal: '🔥 Trending', summary: 'Regional finance teams are seeing multi-channel voice and video cloning campaigns designed to rush wire approvals.', hook: 'AI fraud doesn’t break your payment policy. It shops for the "just this once" exception.', url: 'https://csc.gov.ae/' },
+      { id: 'ins-4', title: 'CISA Emergency Directive: Patching Internet-Facing Services at Machine Speed', source: 'CISA Advisories', country: 'USA', topic: 'Cybersecurity', signal: '🔥 Trending', summary: 'Exploitation timelines on newly disclosed n-days have compressed from weeks to under 24 hours.', hook: 'If your patch cycle waits for next Tuesday’s change board, automated scanners already own your edge.', url: 'https://www.cisa.gov/news-events/cybersecurity-advisories' },
+      { id: 'ins-5', title: 'FBI IC3: Recruitment-Themed Social Engineering Targets Senior Developers', source: 'FBI IC3', country: 'USA', topic: 'Threat Intel', signal: '🔥 Trending', summary: 'Fake job offers and malicious coding assignments continue to deliver multi-billion-dollar losses across crypto and tech.', hook: 'In the age of autonomous AI, a fake job interview and a cloned GitHub repo still won.', url: 'https://www.ic3.gov/' },
+      { id: 'ins-6', title: 'Mandiant Tracks Off-the-Shelf Coding Agents Used in Intrusion Workflows', source: 'Mandiant', country: 'USA', topic: 'Threat Intel', signal: '⭐ High Signal', summary: 'Threat actors increasingly repurpose commercial coding assistants for recon, script debugging, and lateral movement.', hook: 'Attackers didn’t hire a red team. They rented commercial AI coding agents.', url: 'https://cloud.google.com/blog/topics/threat-intelligence' },
+      { id: 'ins-7', title: 'Wiz Research: Over-Permissioned Cloud Roles Amplify AI Agent Blast Radius', source: 'Wiz Research', country: 'USA', topic: 'Cloud & DevSecOps', signal: '⭐ High Signal', summary: 'Giving an autonomous agent broad IAM read/write tokens turns prompt injection into instant cross-account compromise.', hook: 'A chatbot can hallucinate. An agent with AdministratorAccess can end your quarter.', url: 'https://www.wiz.io/blog' },
+      { id: 'ins-8', title: 'Unit 42: Indirect Prompt Injection Turns Enterprise RAG Into a Leak Pipe', source: 'Palo Alto Unit 42', country: 'USA', topic: 'AI & Agents', signal: '🔥 Trending', summary: 'Poisoned external PDFs and CRM tickets can silently redirect tool-using LLMs without authenticating.', hook: 'Your AI agent doesn’t need to be hacked to leak your data—it just needs to read one poisoned record.', url: 'https://unit42.paloaltonetworks.com/' },
+      { id: 'ins-9', title: 'Microsoft Security: Moving Beyond Self-Regulation for Frontier AI Safety', source: 'Microsoft Security', country: 'USA', topic: 'GRC & Compliance', signal: '⭐ High Signal', summary: 'Executive calls for binding evaluations and clear liability boundaries as agent capabilities accelerate.', hook: 'When major labs warn self-regulation isn’t enough, boards need real kill-switches—not slide decks.', url: 'https://www.microsoft.com/en-us/security/blog/' },
+      { id: 'ins-10', title: 'Hugging Face Ecosystem Lessons: Sandboxing Autonomous AI Evaluations', source: 'Hugging Face Blog', country: 'France', topic: 'AI & Agents', signal: '📌 Evergreen', summary: 'Why ephemeral credentials, strict egress allowlists, and layered isolation are mandatory for model-testing environments.', hook: 'Treat every autonomous AI agent like an untrusted contractor—not a trusted teammate.', url: 'https://huggingface.co/blog' },
+      { id: 'ins-11', title: 'Anthropic Research: Evaluating Sleeper Behaviors and Policy Bypass Resistance', source: 'Anthropic Research', country: 'USA', topic: 'AI & Agents', signal: '📌 Evergreen', summary: 'Red-teaming reveals why prompt-layer guardrails must always be backed by deterministic external controls.', hook: 'Guardrails inside the prompt are speed bumps, not security perimeters.', url: 'https://www.anthropic.com/research' },
+      { id: 'ins-12', title: 'NCSC UK Publishes Practical Guidelines for Secure AI System Deployment', source: 'NCSC UK', country: 'UK', topic: 'GRC & Compliance', signal: '📌 Evergreen', summary: 'End-to-end secure-by-design guidance covering data provenance, model supply chains, and monitoring.', hook: 'Security can’t be bolted onto an AI workflow after launch—start with the blast radius.', url: 'https://www.ncsc.gov.uk/' },
+      { id: 'ins-13', title: 'ENISA Threat Landscape: Supply-Chain Attacks Pivot to Developer Plugins & MCP', source: 'ENISA', country: 'EU', topic: 'Cloud & DevSecOps', signal: '⭐ High Signal', summary: 'Maintainer account takeovers now target MCP servers, IDE extensions, and package registries simultaneously.', hook: 'Yesterday it was npm and PyPI. Today attackers are poisoning the MCP servers wired into your AI clients.', url: 'https://www.enisa.europa.eu/' },
+      { id: 'ins-14', title: 'CERT-EU Advisory: Rapid Remediation Playbooks for Public-Sector Edges', source: 'CERT-EU', country: 'EU', topic: 'Cybersecurity', signal: '⭐ High Signal', summary: 'How European institutions shorten mean-time-to-mitigate with pre-approved WAF and segmentation rules.', hook: 'Speed without pre-approved emergency controls leaves defenders arguing in committee while attackers execute.', url: 'https://cert.europa.eu/' },
+      { id: 'ins-15', title: 'BSI Germany Highlights Post-Quantum Cryptography Migration Readiness', source: 'BSI Germany', country: 'Germany', topic: 'GRC & Compliance', signal: '📌 Evergreen', summary: 'Why cryptographic asset discovery (CBOM) is the single highest-leverage first step for PQC readiness.', hook: 'You can’t migrate to post-quantum encryption if you don’t know where RSA is hiding in production.', url: 'https://www.bsi.bund.de/EN/' },
+      { id: 'ins-16', title: 'ANSSI France Guidance on Hardening On-Premise & Hybrid LLM Gateways', source: 'ANSSI France', country: 'France', topic: 'AI & Agents', signal: '📌 Evergreen', summary: 'Architectural patterns for separating sensitive corporate data stores from external inference endpoints.', hook: 'Where does your sensitive prompt data actually land after your employee hits Enter?', url: 'https://cyber.gouv.fr/en' },
+      { id: 'ins-17', title: 'CSA Singapore Launches Model AI Governance Framework for Agentic Systems', source: 'CSA Singapore', country: 'Singapore', topic: 'GRC & Compliance', signal: '⭐ High Signal', summary: 'Clear accountability mapping and human-in-the-loop checkpoints for autonomous enterprise deployments.', hook: 'Autonomy without a named executive owner is just unmonitored operational risk.', url: 'https://www.csa.gov.sg/' },
+      { id: 'ins-18', title: 'JPCERT/CC Notes Surge in Credential-Stealing Malware Targeting Dev CLI Tools', source: 'JPCERT/CC Japan', country: 'Japan', topic: 'Threat Intel', signal: '🔥 Trending', summary: 'Attackers are now harvesting AI CLI tokens, cloud credentials, and SSH keys directly from exposed dev servers.', hook: 'Your engineers’ laptops aren’t just holding source code anymore—they’re holding paid AI access.', url: 'https://www.jpcert.or.jp/english/' },
+      { id: 'ins-19', title: 'ACSC Australia Essential Eight: Why Application Control Still Blocks Modern Malware', source: 'ACSC Australia', country: 'Australia', topic: 'Cybersecurity', signal: '📌 Evergreen', summary: 'Boring fundamentals like MFA, patching, and least privilege quietly stop the majority of headline breaches.', hook: 'Before buying another AI security platform, ask if your MFA and patching basics are actually 100%.', url: 'https://www.cyber.gov.au/' },
+      { id: 'ins-20', title: 'CERT-In India Issues Critical Alert on Exposed API Keys & Container Registries', source: 'CERT-In India', country: 'India', topic: 'Cloud & DevSecOps', signal: '⭐ High Signal', summary: 'Automated bots continuously scan public repos and misconfigured buckets for live cloud and LLM keys.', hook: 'An exposed API key has a lifespan measured in seconds, not days.', url: 'https://www.cert-in.org.in/' },
+      { id: 'ins-21', title: 'PKCERT Pakistan Advisory: Strengthening Critical Infrastructure Incident Response', source: 'PKCERT Pakistan', country: 'Pakistan', topic: 'Cybersecurity', signal: '⭐ High Signal', summary: 'Practical tabletop exercises and out-of-band communication plans for national and enterprise resilience.', hook: 'An incident response plan you’ve never tested is just a very confident PDF.', url: 'https://pkcert.gov.pk/' },
+      { id: 'ins-22', title: 'The Hacker News: Attackers Accidentally Expose AI Agent Working Logs Online', source: 'The Hacker News', country: 'Global', topic: 'Threat Intel', signal: '🔥 Trending', summary: 'Rushed AI-assisted operators left unauthenticated folders containing keys, scripts, and victim logs.', hook: 'Good news for defenders: attackers move at AI speed—and leave their agents’ diaries wide open online.', url: 'https://thehackernews.com/' },
+      { id: 'ins-23', title: 'MIT Tech Review: The Economics of One-Operator Cyber Campaigns', source: 'MIT Tech Review', country: 'USA', topic: 'Technology', signal: '⭐ High Signal', summary: 'How commercial AI compresses headcount requirements for reconnaissance, phishing localization, and exploit adaptation.', hook: 'We used to measure threat actors by team size. Now one motivated operator behaves like a crew.', url: 'https://www.technologyreview.com/' },
+      { id: 'ins-24', title: 'Cloudflare Blog: Stopping Automated Bot & Scraper Abuse Against AI Endpoints', source: 'Cloudflare Blog', country: 'USA', topic: 'Cloud & DevSecOps', signal: '📌 Evergreen', summary: 'Layer-7 rate limiting and behavioral fingerprinting protect both API uptime and token-consumption budgets.', hook: 'Denial-of-wallet attacks are the new DDoS for AI-powered products.', url: 'https://blog.cloudflare.com/tag/security/' }
+    ];
+
+    // =========================================================================
+    // STATE
+    // =========================================================================
+    const state = {
+      view: 'dashboard', // dashboard | posts | articles | board | radar | inspirations | footers | backup | settings
+      libraryMode: 'grid', // grid | table
+      boardMode: 'kanban', // kanban | queue | calendar
+      postSort: { key: 'scheduledDate', dir: 'asc' },
+      queueSort: { key: 'scheduledDate', dir: 'asc' },
+      calYear: 2026,
+      calMonth: 11, // 0-indexed (11 = December)
+      search: '',
+      filterStatus: 'All',
+      filterPlatform: 'All',
+      articleSearch: '',
+      articleStatusFilter: 'All',
+      activeArticleId: null,
+      activePostId: null,
+      previewTab: 'x',
+      radarThreshold: 60, // 30 | 60 | 90 | 120
+      insTab: 'posts', // 'posts' | 'sources'
+      insTopic: 'All',
+      insCountry: 'All',
+      insSource: 'All',
+      insSignal: 'All',
+      insSearch: '',
+      theme: 'light',
+      authenticated: false,
+      profile: {
+        name: 'Abdus Saboor',
+        handle: '@abdussaboor',
+        role: 'Group CISO | AI Risk & Governance',
+        email: 'cyber@priv0.com',
+        timezone: 'AST (UTC+3)',
+        requireLogin: false,
+        passwordHash: 'signaldesk2026'
+      },
+      posts: [],
+      articles: [],
+      footers: { ...DEFAULT_FOOTERS }
+    };
+
+    let confirmCallback = null;
+
+    // =========================================================================
+    // STORAGE, AUTH & HELPERS
+    // =========================================================================
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state.posts = Array.isArray(parsed.posts) ? parsed.posts : structuredClone(STARTER_POSTS);
+          state.articles = Array.isArray(parsed.articles) ? parsed.articles : structuredClone(STARTER_ARTICLES);
+          state.footers = parsed.footers ? { ...DEFAULT_FOOTERS, ...parsed.footers } : { ...DEFAULT_FOOTERS };
+          state.profile = parsed.profile ? { ...state.profile, ...parsed.profile } : state.profile;
+          state.theme = parsed.theme === 'dark' ? 'dark' : 'light';
+          state.radarThreshold = Number(parsed.radarThreshold) || 60;
+        } else {
+          state.posts = structuredClone(STARTER_POSTS);
+          state.articles = structuredClone(STARTER_ARTICLES);
+          state.footers = { ...DEFAULT_FOOTERS };
+          persistState(false);
+        }
+      } catch (e) {
+        state.posts = structuredClone(STARTER_POSTS);
+        state.articles = structuredClone(STARTER_ARTICLES);
+        state.footers = { ...DEFAULT_FOOTERS };
+      }
+      state.activeArticleId = state.articles[0]?.id || null;
+      applyTheme();
+      updateSidebarIdentity();
+
+      const remember = localStorage.getItem(STORAGE_KEY + '_session') === '1';
+      if (state.profile.requireLogin && !remember) {
+        showLoginScreen();
+      } else {
+        hideLoginScreen();
+      }
+    }
+
+    function persistState(flash = true) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          posts: state.posts,
+          articles: state.articles,
+          footers: state.footers,
+          profile: state.profile,
+          theme: state.theme,
+          radarThreshold: state.radarThreshold
+        }));
+      } catch (e) {
+        showToast('Storage quota reached — remove large images or export backup.', 'error');
+      }
+      updateNavCounts();
+      if (flash) flashSavedBadge();
+    }
+
+    function showLoginScreen() {
+      const ls = document.getElementById('loginScreen');
+      ls.classList.remove('hidden');
+      ls.classList.add('flex');
+      document.getElementById('appShell').classList.add('hidden');
+    }
+
+    function hideLoginScreen() {
+      const ls = document.getElementById('loginScreen');
+      ls.classList.add('hidden');
+      ls.classList.remove('flex');
+      document.getElementById('appShell').classList.remove('hidden');
+    }
+
+    function toggleLoginPass() {
+      const inp = document.getElementById('loginPass');
+      inp.type = inp.type === 'password' ? 'text' : 'password';
+    }
+
+    function handleLogin(e) {
+      e.preventDefault();
+      const user = document.getElementById('loginUser').value.trim().toLowerCase();
+      const pass = document.getElementById('loginPass').value;
+      const validUser = user === 'admin' || user === state.profile.email.toLowerCase();
+      const validPass = pass === state.profile.passwordHash;
+      if (validUser && validPass) {
+        if (document.getElementById('loginRemember').checked) {
+          localStorage.setItem(STORAGE_KEY + '_session', '1');
+        }
+        document.getElementById('loginError').classList.add('hidden');
+        hideLoginScreen();
+        showToast(`Welcome back, ${state.profile.name}`);
+      } else {
+        document.getElementById('loginError').classList.remove('hidden');
+        const card = document.getElementById('loginCard');
+        card.classList.remove('animate-shake');
+        void card.offsetWidth;
+        card.classList.add('animate-shake');
+      }
+    }
+
+    function lockApp() {
+      localStorage.removeItem(STORAGE_KEY + '_session');
+      document.getElementById('loginPass').value = '';
+      showLoginScreen();
+    }
+
+    function updateSidebarIdentity() {
+      const h = document.getElementById('sidebarHandle');
+      const tz = document.getElementById('sidebarTz');
+      if (h) h.textContent = `${state.profile.handle} • Local`;
+      if (tz) tz.textContent = state.profile.timezone;
+    }
+
+    function flashSavedBadge() {
+      ['globalSavedBadge', 'drawerSavedBadge'].forEach(id => {
+        const b = document.getElementById(id);
+        if (!b) return;
+        b.classList.add('scale-105');
+        setTimeout(() => b.classList.remove('scale-105'), 180);
+      });
+    }
+
+    function applyTheme() {
+      const html = document.documentElement;
+      if (state.theme === 'dark') {
+        html.classList.add('dark');
+        document.getElementById('themeIcon').textContent = '☀️';
+        document.getElementById('themeLabel').textContent = 'Light';
+      } else {
+        html.classList.remove('dark');
+        document.getElementById('themeIcon').textContent = '🌙';
+        document.getElementById('themeLabel').textContent = 'Dark';
+      }
+    }
+
+    function toggleTheme() {
+      state.theme = state.theme === 'dark' ? 'light' : 'dark';
+      applyTheme();
+      persistState(false);
+      if (state.view === 'dashboard') renderDashboardView();
+    }
+
+    function esc(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function showToast(msg, type = 'success') {
+      const c = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      const colors = type === 'error'
+        ? 'bg-rose-700 text-white border-rose-600'
+        : 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 border-slate-700 dark:border-slate-200';
+      el.className = `pointer-events-auto px-4 py-2.5 rounded-xl border shadow-lg text-xs font-semibold flex items-center gap-2 transition-all duration-200 ${colors}`;
+      el.innerHTML = `<span>${type === 'error' ? '⚠️' : '✓'}</span><span>${esc(msg)}</span>`;
+      c.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(6px)';
+        setTimeout(() => el.remove(), 220);
+      }, 2400);
+    }
+
+    function copyTextToClipboard(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      let ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      document.body.removeChild(ta);
+      return ok;
+    }
+
+    function getComposedCopy(post, platform) {
+      const body = platform === 'x' ? (post.xCopy || '') : (post.linkedinCopy || '');
+      if (!post.includeFooter) return body;
+      const footer = platform === 'x' ? (state.footers.x || '') : (state.footers.linkedin || '');
+      return footer.trim() ? `${body.trim()}\n\n${footer.trim()}` : body;
+    }
+
+    function copyPostPlatform(postId, platform, openComposer = false) {
+      const p = state.posts.find(x => x.id === postId);
+      if (!p) return;
+      const text = getComposedCopy(p, platform);
+      if (!text.trim()) return showToast(`No ${platform === 'x' ? 'X' : 'LinkedIn'} copy yet.`, 'error');
+      copyTextToClipboard(text);
+      const label = platform === 'x' ? 'X' : 'LinkedIn';
+      showToast(openComposer ? `Copied ${label} & opening composer` : `Copied ${label} post${p.includeFooter ? ' + footer' : ''}`);
+      if (openComposer) {
+        const enc = encodeURIComponent(text);
+        const url = platform === 'x'
+          ? `https://twitter.com/intent/tweet?text=${enc}`
+          : `https://www.linkedin.com/feed/?shareActive=true&text=${enc}`;
+        window.open(url, '_blank', 'noopener,noreferrer');
+      }
+    }
+
+    function statusBadge(status) {
+      if (status === 'Published') {
+        return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[11px] font-extrabold bg-emerald-600 text-white border-emerald-700">✓ DONE</span>`;
+      }
+      const map = {
+        Draft: 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700',
+        Ready: 'bg-teal-50 text-[#0f766e] border-teal-200 dark:bg-teal-950/60 dark:text-[#14b8a6] dark:border-teal-800/70',
+        Scheduled: 'bg-amber-50 text-[#c2410c] border-amber-200 dark:bg-amber-950/60 dark:text-[#f59e0b] dark:border-amber-800/70'
+      };
+      return `<span class="inline-flex items-center px-2 py-0.5 rounded-full border text-[11px] font-bold ${map[status] || map.Draft}">${esc(status)}</span>`;
+    }
+
+    function platformBadge(platform) {
+      const label = platform === 'Both' ? 'X + LI' : platform;
+      return `<span class="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-[11px] font-semibold">${esc(label)}</span>`;
+    }
+
+    function formatSchedule(date, time) {
+      if (!date) return 'Unscheduled';
+      return time ? `${date} • ${time} AST` : date;
+    }
+
+    function getDaysSince(isoStr) {
+      if (!isoStr) return 0;
+      const ms = Date.now() - new Date(isoStr).getTime();
+      return Math.max(0, Math.floor(ms / 86400000));
+    }
+
+    function getRadarPosts() {
+      const now = Date.now();
+      return state.posts.filter(p => {
+        if (p.status !== 'Published' || p.radarRefreshed) return false;
+        if (p.radarSnoozeUntil && new Date(p.radarSnoozeUntil).getTime() > now) return false;
+        const ts = p.publishedAt || (p.scheduledDate ? `${p.scheduledDate}T09:00:00Z` : null);
+        if (!ts) return false;
+        return getDaysSince(ts) >= state.radarThreshold;
+      }).map(p => {
+        const ts = p.publishedAt || `${p.scheduledDate}T09:00:00Z`;
+        return { ...p, daysSince: getDaysSince(ts) };
+      }).sort((a, b) => b.daysSince - a.daysSince);
+    }
+
+    function updateNavCounts() {
+      const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+      setTxt('navCountPosts', state.posts.length);
+      setTxt('navCountArticles', state.articles.length);
+      setTxt('navCountScheduled', state.posts.filter(p => p.status === 'Scheduled').length);
+      setTxt('navCountRadar', getRadarPosts().length);
+      setTxt('navCountSources', INSPIRATION_SOURCES.length);
+    }
+
+    function toggleMobileSidebar(open) {
+      const sb = document.getElementById('sidebar');
+      const bd = document.getElementById('sidebarBackdrop');
+      if (open) { sb.classList.remove('-translate-x-full'); bd.classList.remove('hidden'); }
+      else { sb.classList.add('-translate-x-full'); bd.classList.add('hidden'); }
+    }
+
+    function navigate(view) {
+      state.view = view;
+      toggleMobileSidebar(false);
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.getAttribute('data-nav') === view;
+        btn.className = active
+          ? 'nav-btn w-full flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl text-sm font-bold bg-teal-50 text-[#0f766e] dark:bg-teal-950/60 dark:text-[#14b8a6] transition-colors cursor-pointer'
+          : 'nav-btn w-full flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/70 transition-colors cursor-pointer';
+      });
+      const titles = {
+        dashboard: 'Dashboard',
+        posts: 'Posts',
+        articles: 'Long-Form Articles',
+        board: 'Schedule Board',
+        radar: 'Evergreen Repurposing Radar',
+        inspirations: 'Inspirations (57 Sources)',
+        footers: 'Signature Footers',
+        backup: 'Export & Backup',
+        settings: 'Profile & Settings'
+      };
+      document.getElementById('topbarTitle').textContent = titles[view] || 'SignalDesk';
+      renderView();
+    }
+
+    function renderView() {
+      updateNavCounts();
+      if (state.view === 'dashboard') renderDashboardView();
+      else if (state.view === 'posts') renderPostsView();
+      else if (state.view === 'articles') renderArticlesView();
+      else if (state.view === 'board') renderBoardView();
+      else if (state.view === 'radar') renderRadarView();
+      else if (state.view === 'inspirations') renderInspirationsView();
+      else if (state.view === 'footers') renderFootersView();
+      else if (state.view === 'backup') renderBackupView();
+      else if (state.view === 'settings') renderSettingsView();
+    }
+
+    // =========================================================================
+    // VIEW 1: DASHBOARD (KPIs + SVG Charts + Evergreen Alert Banner)
+    // =========================================================================
+    function renderDashboardView() {
+      const total = state.posts.length;
+      const done = state.posts.filter(p => p.status === 'Published').length;
+      const scheduled = state.posts.filter(p => p.status === 'Scheduled').length;
+      const ready = state.posts.filter(p => p.status === 'Ready').length;
+      const drafts = state.posts.filter(p => p.status === 'Draft').length;
+      const radarItems = getRadarPosts();
+
+      // Category counts
+      const catCounts = {};
+      state.posts.forEach(p => { const c = p.category || 'General'; catCounts[c] = (catCounts[c] || 0) + 1; });
+      const topCats = Object.entries(catCounts).sort((a, b) => b[1] - a[1]).slice(0, 6);
+      const maxCat = Math.max(1, ...topCats.map(x => x[1]));
+
+      // Platform counts
+      const platBoth = state.posts.filter(p => p.platform === 'Both').length;
+      const platX = state.posts.filter(p => p.platform === 'X').length;
+      const platLi = state.posts.filter(p => p.platform === 'LinkedIn').length;
+
+      // Donut SVG math
+      const segs = [
+        { label: 'Published', count: done, color: '#059669' },
+        { label: 'Scheduled', count: scheduled, color: '#c2410c' },
+        { label: 'Ready', count: ready, color: '#0f766e' },
+        { label: 'Draft', count: drafts, color: '#64748b' }
+      ];
+      const circ = 2 * Math.PI * 44;
+      let offset = 0;
+      const donutCircles = total === 0
+        ? `<circle cx="60" cy="60" r="44" fill="none" stroke="#e2e8f0" stroke-width="14"/>`
+        : segs.map(s => {
+            const len = (s.count / total) * circ;
+            const html = `<circle cx="60" cy="60" r="44" fill="none" stroke="${s.color}" stroke-width="14" stroke-dasharray="${len.toFixed(2)} ${(circ - len).toFixed(2)}" stroke-dashoffset="${(-offset).toFixed(2)}" transform="rotate(-90 60 60)"/>`;
+            offset += len;
+            return html;
+          }).join('');
+
+      const upcoming = state.posts
+        .filter(p => p.status !== 'Published' && p.scheduledDate)
+        .sort((a, b) => `${a.scheduledDate} ${a.scheduledTime || ''}`.localeCompare(`${b.scheduledDate} ${b.scheduledTime || ''}`))
+        .slice(0, 5);
+
+      document.getElementById('mainContent').innerHTML = `
+        <div class="space-y-6">
+          ${radarItems.length > 0 ? `
+            <div class="p-4 rounded-2xl bg-gradient-to-r from-orange-50 to-amber-50 dark:from-orange-950/50 dark:to-amber-950/30 border border-orange-200 dark:border-orange-800/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div class="flex items-start gap-3">
+                <span class="w-9 h-9 rounded-xl bg-[#c2410c] text-white flex items-center justify-center text-sm shrink-0 font-bold">↻</span>
+                <div>
+                  <div class="text-sm font-extrabold text-slate-900 dark:text-white">Evergreen Repurposing Radar: ${radarItems.length} post${radarItems.length > 1 ? 's' : ''} ready to refresh</div>
+                  <div class="text-xs text-slate-600 dark:text-slate-300 mt-0.5">Published over ${state.radarThreshold} days ago — clone them into "What Changed?" follow-up drafts.</div>
+                </div>
+              </div>
+              <button onclick="navigate('radar')" class="px-4 py-2 rounded-xl bg-[#c2410c] hover:bg-[#a3360a] text-white text-xs font-bold shrink-0 cursor-pointer">Open Radar →</button>
+            </div>
+          ` : ''}
+
+          <!-- KPI Cards -->
+          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+            ${[
+              { label: 'Total Posts', val: total, sub: 'All statuses', accent: 'text-slate-900 dark:text-white' },
+              { label: 'Done / Posted', val: done, sub: 'Published', accent: 'text-emerald-600 dark:text-emerald-400' },
+              { label: 'Scheduled', val: scheduled, sub: 'Queued AST', accent: 'text-[#c2410c] dark:text-[#f59e0b]' },
+              { label: 'Ready', val: ready, sub: 'Final copy', accent: 'text-[#0f766e] dark:text-[#14b8a6]' },
+              { label: 'Drafts', val: drafts, sub: 'In progress', accent: 'text-slate-600 dark:text-slate-300' },
+              { label: 'Articles', val: state.articles.length, sub: 'Long-form', accent: 'text-[#0f766e] dark:text-[#14b8a6]' }
+            ].map(k => `
+              <div class="p-4 rounded-2xl bg-white dark:bg-[#0f172a] border border-slate-200 dark:border-slate-800 shadow-xs">
+                <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">${k.label}</div>
+                <div class="mt-1.5 text-2xl font-extrabold ${k.accent}">${k.val}</div>
+                <div class="text-[11px] text-slate-400 mt-0.5">${k.sub}</div>
+              </div>
+            `).join('')}
+          </div>
+
+          <!-- Charts Grid -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <!-- Status Donut -->
+            <div class="lg:col-span-5 p-5 rounded-2xl bg-white dark:bg-[#0f172a] border border-slate-200 dark:border-slate-800 shadow-xs flex flex-col justify-between">
+              <h2 class="text-sm font-extrabold text-slate-900 dark:text-white mb-4">Status Breakdown</h2>
+              <div class="flex flex-col sm:flex-row items-center justify-around gap-4">
+                <svg viewBox="0 0 120 120" class="w-36 h-36 shrink-0">
+                  ${donutCircles}
+                  <text x="60" y="57" text-anchor="middle" class="fill-slate-900 dark:fill-white text-xl font-extrabold">${total}</text>
+                  <text x="60" y="73" text-anchor="middle" class="fill-slate-500 text-[9px] font-semibold uppercase">Posts</text>
+                </svg>
+                <div class="space-y-2 w-full sm:w-auto">
+                  ${segs.map(s => `
+                    <div class="flex items-center justify-between gap-4 text-xs">
+                      <span class="inline-flex items-center gap-2 font-medium text-slate-600 dark:text-slate-300">
+                        <span class="w-2.5 h-2.5 rounded-full" style="background:${s.color}"></span>${s.label}
+                      </span>
+                      <span class="font-bold text-slate-900 dark:text-white">${s.count}</span>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+            </div>
+
+            <!-- Category Bar Chart -->
+            <div class="lg:col-span-7 p-5 rounded-2xl bg-white dark:bg-[#0f172a] border border-slate-200 dark:border-slate-800 shadow-xs">
+              <h2 class="text-sm font-extrabold text-slate-900 dark:text-white mb-4">Posts by Category</h2>
+              <div class="space-y-3">
+                ${topCats.map(([cat, cnt]) => {
+                  const pct = Math.round((cnt / maxCat) * 100);
+                  return `
+                    <div>
+                      <div class="flex justify-between text-xs mb-1">
+                        <span class="font-semibold text-slate-700 dark:text-slate-300 truncate">${esc(cat)}</span>
+                        <span class="font-bold text-slate-900 dark:text-white">${cnt}</span>
+                      </div>
+                      <div class="w-full h-2.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                        <div class="h-full rounded-full bg-gradient-to-r from-[#0f766e] to-[#c2410c]" style="width:${pct}%"></div>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          </div>
+
+          <!-- Platform Split + Upcoming AST Schedule -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <div class="lg:col-span-4 p-5 rounded-2xl bg-white dark:bg-[#0f172a] border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
+              <h2 class="text-sm font-extrabold text-slate-900 dark:text-white">Platform Distribution</h2>
+              ${[
+                { label: 'Both (X + LinkedIn)', val: platBoth, color: 'bg-[#0f766e]' },
+                { label: 'X Only', val: platX, color: 'bg-slate-800 dark:bg-slate-200' },
+                { label: 'LinkedIn Only', val: platLi, color: 'bg-[#c2410c]' }
+              ].map(item => `
+                <div>
+                  <div class="flex justify-between text-xs mb-1">
+                    <span class="font-medium text-slate-600 dark:text-slate-300">${item.label}</span>
+                    <span class="font-bold text-slate-900 dark:text-white">${item.val}</span>
+                  </div>
+                  <div class="w-full h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                    <div class="h-full rounded-full ${item.color}" style="width:${total ? Math.round((item.val / total) * 100) : 0}%"></div>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+
+            <div class="lg:col-span-8 p-5 rounded-2xl bg-white dark:bg-[#0f172a] border border-slate-200 dark:border-slate-800 shadow-xs">
+              <div class="flex items-center justify-between mb-3">
+                <h2 class="text-sm font-extrabold text-slate-900 dark:text-white">Upcoming Schedule (Riyadh AST)</h2>
+                <button onclick="navigate('board')" class="text-xs font-bold text-[#0f766e] dark:text-[#14b8a6] hover:underline cursor-pointer">Open Board →</button>
+              </div>
+              <div class="divide-y divide-slate-100 dark:divide-slate-800">
+                ${upcoming.length === 0 ? `<div class="py-6 text-center text-xs text-slate-400">No upcoming scheduled posts.</div>` : upcoming.map(p => `
+                  <div onclick="openDrawer('${p.id}')" class="py-2.5 flex items-center justify-between gap-3 cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/40 px-2 rounded-lg transition-colors">
+                    <div class="min-w-0">
+                      <div class="text-xs font-bold text-slate-900 dark:text-white truncate">${esc(p.title)}</div>
+                      <div class="text-[11px] text-slate-500 mt-0.5">${esc(formatSchedule(p.scheduledDate, p.scheduledTime))} • ${esc(p.category)}</div>
+                    </div>
+                    <div class="shrink-0 flex items-center gap-2">${platformBadge(p.platform)} ${statusBadge(p.status)}</div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // VIEW 2: POSTS (GRID + SORTABLE TABLE)
+    // =========================================================================
+    function getFilteredPosts() {
+      const q = state.search.trim().toLowerCase();
+      return state.posts.filter(p => {
+        if (state.filterStatus !== 'All' && p.status !== state.filterStatus) return false;
+        if (state.filterPlatform !== 'All' && p.platform !== state.filterPlatform) return false;
+        if (q) {
+          const hay = `${p.title} ${p.category} ${p.xCopy} ${p.linkedinCopy} ${p.notes}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+    }
+
+    function sortItems(items, sortCfg) {
+      const dir = sortCfg.dir === 'asc' ? 1 : -1;
+      return [...items].sort((a, b) => {
+        let va = a[sortCfg.key] ?? '';
+        let vb = b[sortCfg.key] ?? '';
+        if (sortCfg.key === 'scheduledDate') {
+          va = `${a.scheduledDate || '9999-99-99'} ${a.scheduledTime || '23:59'}`;
+          vb = `${b.scheduledDate || '9999-99-99'} ${b.scheduledTime || '23:59'}`;
+        }
+        return String(va).localeCompare(String(vb)) * dir;
+      });
+    }
+
+    function sortIndicator(cfg, key) {
+      if (cfg.key !== key) return '<span class="text-slate-300 dark:text-slate-600 ml-1">⇅</span>';
+      return cfg.dir === 'asc'
+        ? '<span class="text-[#0f766e] dark:text-[#14b8a6] ml-1">↑</span>'
+        : '<span class="text-[#0f766e] dark:text-[#14b8a6] ml-1">↓</span>';
+    }
+
+    function togglePostSort(key) {
+      if (state.postSort.key === key) state.postSort.dir = state.postSort.dir === 'asc' ? 'desc' : 'asc';
+      else state.postSort = { key, dir: 'asc' };
+      renderPostsListOnly();
+    }
+
+    function toggleDonePost(id) {
+      const p = state.posts.find(x => x.id === id);
+      if (!p) return;
+      if (p.status === 'Published') {
+        p.status = 'Ready';
+        p.publishedAt = null;
+        showToast('Moved back to Ready');
+      } else {
+        p.status = 'Published';
+        p.publishedAt = new Date().toISOString();
+        p.radarRefreshed = false;
+        showToast('Marked as ✓ DONE');
+      }
+      persistState(true);
+      renderView();
+      if (state.activePostId === id) syncDrawerDoneUI(p);
+    }
+
+    function renderPostsView() {
+      const counts = {
+        Draft: state.posts.filter(p => p.status === 'Draft').length,
+        Ready: state.posts.filter(p => p.status === 'Ready').length,
+        Scheduled: state.posts.filter(p => p.status === 'Scheduled').length,
+        Published: state.posts.filter(p => p.status === 'Published').length
+      };
+      document.getElementById('mainContent').innerHTML = `
+        <div class="space-y-5">
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            ${Object.entries(counts).map(([k, v]) => `
+              <button onclick="state.filterStatus = state.filterStatus === '${k}' ? 'All' : '${k}'; renderPostsView();" class="p-3.5 rounded-2xl border text-left transition-all cursor-pointer ${state.filterStatus === k ? 'bg-teal-50/70 border-[#0f766e] dark:bg-teal-950/40 dark:border-[#14b8a6]' : 'bg-white dark:bg-[#0f172a] border-slate-200 dark:border-slate-800'}">
+                <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">${k === 'Published' ? 'Done / Published' : k}</div>
+                <div class="mt-1 text-2xl font-extrabold text-slate-900 dark:text-white">${v}</div>
+              </button>
+            `).join('')}
+          </div>
+
+          <div class="p-3.5 rounded-2xl bg-white dark:bg-[#0f172a] border border-slate-200 dark:border-slate-800 flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
+            <div class="flex flex-col sm:flex-row gap-2.5 flex-1">
+              <input id="searchInput" type="search" value="${esc(state.search)}" oninput="state.search=this.value; renderPostsListOnly();" placeholder="Search titles, hooks, categories, or copy..." class="flex-1 max-w-md px-3.5 py-2 text-xs sm:text-sm rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 focus:border-[#0f766e] focus:outline-none" />
+              <select onchange="state.filterStatus=this.value; renderPostsView();" class="px-3 py-2 text-xs font-semibold rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+                ${['All', 'Draft', 'Ready', 'Scheduled', 'Published'].map(s => `<option value="${s}" ${state.filterStatus === s ? 'selected' : ''}>Status: ${s}</option>`).join('')}
+              </select>
+              <select onchange="state.filterPlatform=this.value; renderPostsView();" class="px-3 py-2 text-xs font-semibold rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+                ${['All', 'Both', 'X', 'LinkedIn'].map(pl => `<option value="${pl}" ${state.filterPlatform === pl ? 'selected' : ''}>Platform: ${pl}</option>`).join('')}
+              </select>
+            </div>
+            <div class="inline-flex rounded-xl p-1 bg-slate-100 dark:bg-slate-800 self-start md:self-auto">
+              <button onclick="state.libraryMode='grid'; renderPostsView();" class="px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${state.libraryMode === 'grid' ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs' : 'text-slate-500'}">Grid</button>
+              <button onclick="state.libraryMode='table'; renderPostsView();" class="px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${state.libraryMode === 'table' ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs' : 'text-slate-500'}">Table</button>
+            </div>
+          </div>
+
+          <div id="postsListContainer"></div>
+        </div>
+      `;
+      renderPostsListOnly();
+    }
+
+    function renderPostsListOnly() {
+      const container = document.getElementById('postsListContainer');
+      if (!container) return;
+      const items = sortItems(getFilteredPosts(), state.postSort);
+
+      if (!items.length) {
+        container.innerHTML = `<div class="p-12 rounded-2xl bg-white dark:bg-[#0f172a] border border-dashed border-slate-300 dark:border-slate-700 text-center text-xs text-slate-500">No posts match your filters.</div>`;
+        return;
+      }
+
+      if (state.libraryMode === 'grid') {
+        container.innerHTML = `
+          <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+            ${items.map(p => `
+              <article class="p-5 rounded-2xl bg-white dark:bg-[#0f172a] border border-slate-200 dark:border-slate-800 hover:border-[#0f766e]/60 shadow-xs flex flex-col justify-between gap-4">
+                <div onclick="openDrawer('${p.id}')" class="cursor-pointer space-y-2.5">
+                  <div class="flex items-center justify-between gap-2 flex-wrap">
+                    <div class="flex items-center gap-1.5">${statusBadge(p.status)} ${platformBadge(p.platform)}</div>
+                    <span class="text-[11px] font-semibold text-[#c2410c] dark:text-[#f59e0b]">${esc(p.category || 'General')}</span>
+                  </div>
+                  ${p.imageData ? `<img src="${p.imageData}" alt="" class="w-full h-28 object-cover rounded-xl border border-slate-200 dark:border-slate-700" />` : ''}
+                  <h3 class="text-sm font-extrabold text-slate-900 dark:text-white leading-snug hover:text-[#0f766e] dark:hover:text-[#14b8a6]">${esc(p.title)}</h3>
+                  <p class="text-xs text-slate-600 dark:text-slate-400 line-clamp-3 leading-relaxed">${esc((p.xCopy || p.linkedinCopy || 'Click to write...').replace(/\n+/g, ' '))}</p>
+                  <div class="text-[11px] font-medium text-slate-500">🕒 ${esc(formatSchedule(p.scheduledDate, p.scheduledTime))}</div>
+                </div>
+                <div class="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-2">
+                  <div class="grid grid-cols-2 gap-1.5">
+                    <button onclick="copyPostPlatform('${p.id}', 'x', true)" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 cursor-pointer">Copy & Open X ↗</button>
+                    <button onclick="copyPostPlatform('${p.id}', 'linkedin', true)" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-[#0f766e] dark:bg-[#14b8a6] text-white dark:text-slate-950 cursor-pointer">Copy & Open LI ↗</button>
+                  </div>
+                  <button onclick="toggleDonePost('${p.id}')" class="w-full py-1.5 rounded-lg text-[11px] font-bold border transition-colors cursor-pointer ${p.status === 'Published' ? 'border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800' : 'border-emerald-300 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/40'}">
+                    ${p.status === 'Published' ? 'Undo Done' : '✓ Mark Done'}
+                  </button>
+                </div>
+              </article>
+            `).join('')}
+          </div>
+        `;
+      } else {
+        container.innerHTML = `
+          <div class="rounded-2xl bg-white dark:bg-[#0f172a] border border-slate-200 dark:border-slate-800 overflow-x-auto shadow-xs">
+            <table class="w-full text-left border-collapse min-w-[880px]">
+              <thead>
+                <tr class="border-b border-slate-200 dark:border-slate-800 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  <th onclick="togglePostSort('title')" class="py-3 px-4 cursor-pointer select-none hover:text-slate-900 dark:hover:text-white">Post Title ${sortIndicator(state.postSort, 'title')}</th>
+                  <th onclick="togglePostSort('category')" class="py-3 px-3 cursor-pointer select-none hover:text-slate-900 dark:hover:text-white">Category ${sortIndicator(state.postSort, 'category')}</th>
+                  <th onclick="togglePostSort('status')" class="py-3 px-3 cursor-pointer select-none hover:text-slate-900 dark:hover:text-white">Status ${sortIndicator(state.postSort, 'status')}</th>
+                  <th onclick="togglePostSort('platform')" class="py-3 px-3 cursor-pointer select-none hover:text-slate-900 dark:hover:text-white">Platform ${sortIndicator(state.postSort, 'platform')}</th>
+                  <th onclick="togglePostSort('scheduledDate')" class="py-3 px-3 cursor-pointer select-none hover:text-slate-900 dark:hover:text-white">Schedule ${sortIndicator(state.postSort, 'scheduledDate')}</th>
+                  <th class="py-3 px-4 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100 dark:divide-slate-800/80 text-xs">
+                ${items.map(p => `
+                  <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+                    <td onclick="openDrawer('${p.id}')" class="py-3 px-4 font-bold text-slate-900 dark:text-white cursor-pointer max-w-xs truncate hover:text-[#0f766e] dark:hover:text-[#14b8a6]">${esc(p.title)}</td>
+                    <td class="py-3 px-3 text-[#c2410c] dark:text-[#f59e0b] font-semibold">${esc(p.category || 'General')}</td>
+                    <td class="py-3 px-3">${statusBadge(p.status)}</td>
+                    <td class="py-3 px-3">${platformBadge(p.platform)}</td>
+                    <td class="py-3 px-3 text-slate-500 whitespace-nowrap">${esc(formatSchedule(p.scheduledDate, p.scheduledTime))}</td>
+                    <td class="py-3 px-4">
+                      <div class="flex items-center justify-end gap-1.5 whitespace-nowrap">
+                        <button onclick="toggleDonePost('${p.id}')" class="px-2 py-1 rounded-lg border border-emerald-300 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 font-bold cursor-pointer">${p.status === 'Published' ? 'Undo' : '✓ Done'}</button>
+                        <button onclick="copyPostPlatform('${p.id}', 'x', true)" class="px-2 py-1 rounded-lg bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 font-bold cursor-pointer">X ↗</button>
+                        <button onclick="copyPostPlatform('${p.id}', 'linkedin', true)" class="px-2 py-1 rounded-lg bg-[#0f766e] dark:bg-[#14b8a6] text-white dark:text-slate-950 font-bold cursor-pointer">LI ↗</button>
+                      </div>
+                    </td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+    }
+
+    // =========================================================================
+    // VIEW 3: LONG-FORM ARTICLES
+    // =========================================================================
+    function renderArticlesView() {
+      const q = state.articleSearch.trim().toLowerCase();
+      const list = state.articles.filter(a => {
+        if (state.articleStatusFilter !== 'All' && a.status !== state.articleStatusFilter) return false;
+        if (q && !`${a.title} ${a.body}`.toLowerCase().includes(q)) return false;
+        return true;
+      });
+      if (!state.activeArticleId || !state.articles.some(a => a.id === state.activeArticleId)) {
+        state.activeArticleId = list[0]?.id || state.articles[0]?.id || null;
+      }
+      const active = state.articles.find(a => a.id === state.activeArticleId);
+      const words = active ? (active.body || '').trim().split(/\s+/).filter(Boolean).length : 0;
+      const readMin = Math.max(1, Math.round(words / 200));
+
+      document.getElementById('mainContent').innerHTML = `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <!-- Left List -->
+          <div class="lg:col-span-4 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <input type="search" value="${esc(state.articleSearch)}" oninput="state.articleSearch=this.value; renderArticlesView();" placeholder="Search articles..." class="flex-1 px-3 py-2 text-xs rounded-xl bg-white dark:bg-[#0f172a] border border-slate-200 dark:border-slate-800 focus:outline-none" />
+              <button onclick="createNewArticle()" class="px-3 py-2 rounded-xl bg-[#0f766e] dark:bg-[#14b8a6] text-white dark:text-slate-950 text-xs font-bold shrink-0 cursor-pointer">+ Article</button>
+            </div>
+            <div class="space-y-2">
+              ${list.map(a => `
+                <button onclick="state.activeArticleId='${a.id}'; renderArticlesView();" class="w-full text-left p-3.5 rounded-2xl border transition-all cursor-pointer ${a.id === state.activeArticleId ? 'bg-teal-50/70 border-[#0f766e] dark:bg-teal-950/40 dark:border-[#14b8a6]' : 'bg-white dark:bg-[#0f172a] border-slate-200 dark:border-slate-800 hover:border-slate-300'}">
+                  <div class="flex items-center justify-between gap-2 mb-1">
+                    ${statusBadge(a.status)}
+                    <span class="text-[10px] text-slate-400">${esc(a.updatedAt || '')}</span>
+                  </div>
+                  <div class="text-xs font-extrabold text-slate-900 dark:text-white leading-snug">${esc(a.title)}</div>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+
+          <!-- Right Editor & Reader -->
+          <div class="lg:col-span-8">
+            ${!active ? `<div class="p-10 rounded-2xl bg-white dark:bg-[#0f172a] border border-slate-200 dark:border-slate-800 text-center text-xs text-slate-400">Select or create a long-form article.</div>` : `
+              <div class="p-5 rounded-2xl bg-white dark:bg-[#0f172a] border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="text-xs font-bold text-[#0f766e] dark:text-[#14b8a6]">${words} words • ~${readMin} min read</div>
+                  <div class="flex items-center gap-2">
+                    <button onclick="copyTextToClipboard(state.articles.find(x=>x.id==='${active.id}').body); showToast('Article copied');" class="px-3 py-1.5 rounded-xl text-xs font-bold border border-slate-200 dark:border-slate-700 cursor-pointer">Copy</button>
+                    <button onclick="saveActiveArticleExplicit()" class="px-4 py-1.5 rounded-xl text-xs font-bold bg-[#0f766e] dark:bg-[#14b8a6] text-white dark:text-slate-950 cursor-pointer">Save Article</button>
+                  </div>
+                </div>
+                <input id="artTitle" type="text" value="${esc(active.title)}" oninput="updateArticleField('title', this.value)" class="w-full px-3.5 py-2.5 text-sm font-bold rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 focus:outline-none" />
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <select onchange="updateArticleField('status', this.value)" class="px-3 py-2 text-xs font-semibold rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+                    ${['Draft', 'Ready', 'Published'].map(s => `<option value="${s}" ${active.status === s ? 'selected' : ''}>Status: ${s}</option>`).join('')}
+                  </select>
+                  <select onchange="updateArticleField('linkedPostId', this.value)" class="px-3 py-2 text-xs font-semibold rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+                    <option value="">Linked Post: None</option>
+                    ${state.posts.map(p => `<option value="${p.id}" ${active.linkedPostId === p.id ? 'selected' : ''}>${esc(p.title.slice(0, 52))}</option>`).join('')}
+                  </select>
+                </div>
+                <textarea id="artBody" rows="13" oninput="updateArticleField('body', this.value)" class="w-full p-4 text-sm leading-relaxed rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 focus:outline-none">${esc(active.body)}</textarea>
+              </div>
+            `}
+          </div>
+        </div>
+      `;
+    }
+
+    function createNewArticle() {
+      const a = { id: 'art-' + Date.now(), title: 'Untitled Long-Form Article', linkedPostId: '', status: 'Draft', updatedAt: new Date().toISOString().slice(0, 10), body: '' };
+      state.articles.unshift(a);
+      state.activeArticleId = a.id;
+      persistState(true);
+      renderArticlesView();
+    }
+
+    function updateArticleField(field, value) {
+      const a = state.articles.find(x => x.id === state.activeArticleId);
+      if (!a) return;
+      a[field] = value;
+      a.updatedAt = new Date().toISOString().slice(0, 10);
+      persistState(true);
+    }
+
+    function saveActiveArticleExplicit() {
+      persistState(true);
+      renderArticlesView();
+      showToast('Article saved locally');
+    }
+
+    // =========================================================================
+    // VIEW 4: SCHEDULE BOARD (KANBAN + SORTABLE QUEUE + CALENDAR)
+    // =========================================================================
+    function toggleQueueSort(key) {
+      if (state.queueSort.key === key) state.queueSort.dir = state.queueSort.dir === 'asc' ? 'desc' : 'asc';
+      else state.queueSort = { key, dir: 'asc' };
+      renderBoardView();
+    }
+
+    function renderBoardView() {
+      const statuses = ['Draft', 'Ready', 'Scheduled', 'Published'];
+      const header = `
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+          <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Manage statuses, reschedule in Riyadh AST, or view your month at a glance.</p>
+          <div class="inline-flex rounded-xl p-1 bg-slate-200/70 dark:bg-slate-800 self-start">
+            <button onclick="state.boardMode='kanban'; renderBoardView();" class="px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${state.boardMode === 'kanban' ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs' : 'text-slate-600 dark:text-slate-400'}">Kanban</button>
+            <button onclick="state.boardMode='queue'; renderBoardView();" class="px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${state.boardMode === 'queue' ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs' : 'text-slate-600 dark:text-slate-400'}">Queue (AST)</button>
+            <button onclick="state.boardMode='calendar'; renderBoardView();" class="px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${state.boardMode === 'calendar' ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs' : 'text-slate-600 dark:text-slate-400'}">Calendar</button>
+          </div>
+        </div>
+      `;
+
+      const main = document.getElementById('mainContent');
+      if (state.boardMode === 'kanban') {
+        main.innerHTML = header + `
+          <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 items-start">
+            ${statuses.map(st => {
+              const colPosts = state.posts.filter(p => p.status === st);
+              return `
+                <div class="rounded-2xl bg-slate-100/80 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 p-3 space-y-3 min-h-[260px]">
+                  <div class="flex items-center justify-between px-1">${statusBadge(st)} <span class="text-xs font-bold text-slate-500">${colPosts.length}</span></div>
+                  ${colPosts.map(p => `
+                    <div class="p-3.5 rounded-xl bg-white dark:bg-[#0f172a] border border-slate-200 dark:border-slate-800 shadow-xs space-y-2">
+                      <div onclick="openDrawer('${p.id}')" class="cursor-pointer">
+                        <div class="text-[10px] font-bold text-[#c2410c] dark:text-[#f59e0b] mb-1">${esc(p.category)}</div>
+                        <div class="text-xs font-bold text-slate-900 dark:text-white leading-snug">${esc(p.title)}</div>
+                      </div>
+                      <div class="grid grid-cols-2 gap-1.5 pt-2 border-t border-slate-100 dark:border-slate-800">
+                        <input type="date" value="${esc(p.scheduledDate || '')}" onchange="quickUpdatePost('${p.id}','scheduledDate',this.value)" class="px-1.5 py-1 text-[10px] rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700" />
+                        <input type="time" value="${esc(p.scheduledTime || '')}" onchange="quickUpdatePost('${p.id}','scheduledTime',this.value)" class="px-1.5 py-1 text-[10px] rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700" />
+                      </div>
+                      <select onchange="quickUpdatePost('${p.id}','status',this.value)" class="w-full px-2 py-1 text-[11px] font-semibold rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+                        ${statuses.map(opt => `<option value="${opt}" ${p.status === opt ? 'selected' : ''}>Move to: ${opt}</option>`).join('')}
+                      </select>
+                    </div>
+                  `).join('')}
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+      } else if (state.boardMode === 'queue') {
+        const sorted = sortItems(state.posts, state.queueSort);
+        main.innerHTML = header + `
+          <div class="rounded-2xl bg-white dark:bg-[#0f172a] border border-slate-200 dark:border-slate-800 overflow-x-auto shadow-xs">
+            <table class="w-full text-left border-collapse min-w-[780px]">
+              <thead>
+                <tr class="border-b border-slate-200 dark:border-slate-800 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                  <th onclick="toggleQueueSort('scheduledDate')" class="py-3 px-4 cursor-pointer">Date/Time ${sortIndicator(state.queueSort, 'scheduledDate')}</th>
+                  <th onclick="toggleQueueSort('title')" class="py-3 px-3 cursor-pointer">Post Title ${sortIndicator(state.queueSort, 'title')}</th>
+                  <th onclick="toggleQueueSort('status')" class="py-3 px-3 cursor-pointer">Status ${sortIndicator(state.queueSort, 'status')}</th>
+                  <th class="py-3 px-4 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
+                ${sorted.map(p => `
+                  <tr>
+                    <td class="py-3 px-4 whitespace-nowrap flex gap-1.5">
+                      <input type="date" value="${esc(p.scheduledDate || '')}" onchange="quickUpdatePost('${p.id}','scheduledDate',this.value)" class="px-2 py-1 text-xs rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700" />
+                      <input type="time" value="${esc(p.scheduledTime || '')}" onchange="quickUpdatePost('${p.id}','scheduledTime',this.value)" class="px-2 py-1 text-xs rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700" />
+                    </td>
+                    <td onclick="openDrawer('${p.id}')" class="py-3 px-3 font-bold text-slate-900 dark:text-white cursor-pointer">${esc(p.title)}</td>
+                    <td class="py-3 px-3">${statusBadge(p.status)}</td>
+                    <td class="py-3 px-4 text-right whitespace-nowrap">
+                      <button onclick="copyPostPlatform('${p.id}','x',true)" class="px-2 py-1 rounded-lg bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 text-[11px] font-bold cursor-pointer">X ↗</button>
+                      <button onclick="copyPostPlatform('${p.id}','linkedin',true)" class="px-2 py-1 rounded-lg bg-[#0f766e] dark:bg-[#14b8a6] text-white dark:text-slate-950 text-[11px] font-bold cursor-pointer">LI ↗</button>
+                    </td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+      } else {
+        const y = state.calYear, m = state.calMonth;
+        const firstDay = new Date(y, m, 1).getDay();
+        const daysInMonth = new Date(y, m + 1, 0).getDate();
+        const monthName = new Date(y, m, 1).toLocaleString('en-US', { month: 'long', year: 'numeric' });
+        let cells = '';
+        for (let i = 0; i < firstDay; i++) cells += `<div class="min-h-[86px] rounded-xl bg-slate-100/50 dark:bg-slate-900/40"></div>`;
+        for (let d = 1; d <= daysInMonth; d++) {
+          const ds = `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+          const dayPosts = state.posts.filter(p => p.scheduledDate === ds);
+          cells += `
+            <div class="min-h-[86px] p-2 rounded-xl bg-white dark:bg-[#0f172a] border border-slate-200 dark:border-slate-800 space-y-1">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-bold text-slate-600 dark:text-slate-300">${d}</span>
+                <button onclick="createPostOnDate('${ds}')" class="text-[11px] font-bold text-[#0f766e] hover:underline cursor-pointer" title="Schedule post">+</button>
+              </div>
+              ${dayPosts.map(p => `
+                <button onclick="openDrawer('${p.id}')" class="w-full text-left px-1.5 py-0.5 rounded text-[10px] font-semibold truncate cursor-pointer ${p.status === 'Published' ? 'bg-emerald-600 text-white' : p.status === 'Scheduled' ? 'bg-amber-100 text-[#c2410c] dark:bg-amber-900/40 dark:text-[#f59e0b]' : 'bg-teal-50 text-[#0f766e] dark:bg-teal-950/60 dark:text-[#14b8a6]'}">
+                  ${p.status === 'Published' ? '✓ ' : ''}${esc(p.title)}
+                </button>
+              `).join('')}
+            </div>
+          `;
+        }
+        main.innerHTML = header + `
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <h2 class="text-base font-extrabold text-slate-900 dark:text-white">${monthName}</h2>
+              <div class="flex items-center gap-1.5">
+                <button onclick="shiftCalMonth(-1)" class="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold cursor-pointer">← Prev</button>
+                <button onclick="state.calYear=2026; state.calMonth=11; renderBoardView();" class="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold cursor-pointer">Today</button>
+                <button onclick="shiftCalMonth(1)" class="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold cursor-pointer">Next →</button>
+              </div>
+            </div>
+            <div class="grid grid-cols-7 gap-2 text-center text-[11px] font-bold text-slate-500">
+              ${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(day => `<div>${day}</div>`).join('')}
+            </div>
+            <div class="grid grid-cols-7 gap-2">${cells}</div>
+          </div>
+        `;
+      }
+    }
+
+    function shiftCalMonth(delta) {
+      let m = state.calMonth + delta;
+      if (m < 0) { m = 11; state.calYear--; }
+      else if (m > 11) { m = 0; state.calYear++; }
+      state.calMonth = m;
+      renderBoardView();
+    }
+
+    function quickUpdatePost(id, field, value) {
+      const p = state.posts.find(x => x.id === id);
+      if (!p) return;
+      p[field] = value;
+      if (field === 'status' && value === 'Published' && !p.publishedAt) p.publishedAt = new Date().toISOString();
+      persistState(true);
+      renderBoardView();
+      showToast('Updated');
+    }
+
+    function createPostOnDate(dateStr) {
+      const newPost = {
+        id: 'post-' + Date.now(),
+        title: 'Scheduled Post',
+        category: 'AI Risk',
+        status: 'Scheduled',
+        platform: 'Both',
+        scheduledDate: dateStr,
+        scheduledTime: '09:30',
+        publishedAt: null,
+        radarSnoozeUntil: null,
+        radarRefreshed: false,
+        includeFooter: true,
+        imageData: null,
+        xCopy: '',
+        linkedinCopy: '',
+        notes: ''
+      };
+      state.posts.unshift(newPost);
+      persistState(true);
+      renderBoardView();
+      openDrawer(newPost.id);
+    }
+
+    // =========================================================================
+    // VIEW 5 (NEW v1.3): EVERGREEN REPURPOSING RADAR
+    // =========================================================================
+    function renderRadarView() {
+      const items = getRadarPosts();
+      document.getElementById('mainContent').innerHTML = `
+        <div class="space-y-5">
+          <div class="p-5 rounded-2xl bg-white dark:bg-[#0f172a] border border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xs">
+            <div>
+              <h2 class="text-base font-extrabold text-slate-900 dark:text-white">Evergreen Repurposing Radar</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Surfaces published posts older than your threshold so you can turn past hits into fresh “What Changed?” follow-ups.</p>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <span class="text-xs font-semibold text-slate-600 dark:text-slate-300">Threshold:</span>
+              <select onchange="state.radarThreshold=Number(this.value); persistState(false); renderRadarView();" class="px-3 py-2 text-xs font-bold rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+                ${[30, 60, 90, 120].map(d => `<option value="${d}" ${state.radarThreshold === d ? 'selected' : ''}>${d} days</option>`).join('')}
+              </select>
+            </div>
+          </div>
+
+          ${items.length === 0 ? `
+            <div class="p-12 rounded-2xl bg-white dark:bg-[#0f172a] border border-dashed border-slate-300 dark:border-slate-700 text-center">
+              <h3 class="text-sm font-bold text-slate-900 dark:text-white">No stale posts right now</h3>
+              <p class="text-xs text-slate-500 mt-1">All published posts are within the last ${state.radarThreshold} days, snoozed, or already refreshed.</p>
+            </div>
+          ` : `
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              ${items.map(p => `
+                <article class="p-5 rounded-2xl bg-white dark:bg-[#0f172a] border border-orange-200 dark:border-orange-900/60 shadow-xs space-y-3 flex flex-col justify-between">
+                  <div class="space-y-2">
+                    <div class="flex items-center justify-between gap-2 flex-wrap">
+                      <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-orange-100 text-[#c2410c] dark:bg-orange-950/60 dark:text-[#f59e0b]">↻ Ready to Refresh • ${p.daysSince}d ago</span>
+                      <div class="flex items-center gap-1.5">${platformBadge(p.platform)} <span class="text-[11px] font-semibold text-slate-500">${esc(p.category)}</span></div>
+                    </div>
+                    <h3 class="text-sm font-extrabold text-slate-900 dark:text-white leading-snug">${esc(p.title)}</h3>
+                    <p class="text-xs text-slate-600 dark:text-slate-400 line-clamp-3">${esc((p.xCopy || p.linkedinCopy || '').replace(/\n+/g, ' '))}</p>
+                  </div>
+
+                  <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-wrap gap-2">
+                    <button onclick="cloneAsFollowUp('${p.id}')" class="flex-1 min-w-[140px] px-3 py-2 rounded-xl bg-[#c2410c] hover:bg-[#a3360a] text-white text-xs font-bold cursor-pointer">Clone as Follow-Up</button>
+                    <button onclick="snoozeRadarPost('${p.id}')" class="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer">Snooze 30d</button>
+                    <button onclick="markRadarRefreshed('${p.id}')" class="px-3 py-2 rounded-xl border border-emerald-300 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 text-xs font-bold hover:bg-emerald-50 dark:hover:bg-emerald-950/40 cursor-pointer">Mark Refreshed</button>
+                  </div>
+                </article>
+              `).join('')}
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    function cloneAsFollowUp(id) {
+      const orig = state.posts.find(x => x.id === id);
+      if (!orig) return;
+      const followUp = {
+        id: 'post-' + Date.now(),
+        title: `[Follow-Up] ${orig.title} — What Changed?`,
+        category: orig.category,
+        status: 'Draft',
+        platform: orig.platform,
+        scheduledDate: new Date().toISOString().slice(0, 10),
+        scheduledTime: '09:30',
+        publishedAt: null,
+        radarSnoozeUntil: null,
+        radarRefreshed: false,
+        includeFooter: true,
+        imageData: orig.imageData || null,
+        xCopy: `${getDaysSince(orig.publishedAt)} days ago, I wrote about:\n"${orig.title}"\n\nHere is what actually changed since then:\n• \n• \n\nThe core lesson still holds.`,
+        linkedinCopy: `About ${getDaysSince(orig.publishedAt)} days ago, we looked at:\n"${orig.title}"\n\nRevisiting it today, three things stand out:\n1. What changed:\n2. What stayed dangerously true:\n3. What leaders should do next:\n\nOriginal angle:\n${orig.linkedinCopy || ''}`,
+        notes: `Follow-up cloned from "${orig.title}".`
+      };
+      orig.radarRefreshed = true;
+      state.posts.unshift(followUp);
+      persistState(true);
+      navigate('posts');
+      openDrawer(followUp.id);
+      showToast('Follow-up draft created');
+    }
+
+    function snoozeRadarPost(id) {
+      const p = state.posts.find(x => x.id === id);
+      if (!p) return;
+      p.radarSnoozeUntil = new Date(Date.now() + 30 * 86400000).toISOString();
+      persistState(true);
+      renderRadarView();
+      showToast('Snoozed for 30 days');
+    }
+
+    function markRadarRefreshed(id) {
+      const p = state.posts.find(x => x.id === id);
+      if (!p) return;
+      p.radarRefreshed = true;
+      persistState(true);
+      renderRadarView();
+      showToast('Marked as refreshed');
+    }
+
+    // =========================================================================
+    // VIEW 6 (NEW v1.3): INSPIRATIONS (57 SOURCES + 24 POST CARDS)
+    // =========================================================================
+    function renderInspirationsView() {
+      const topics = ['All', ...new Set(INSPIRATION_SOURCES.map(s => s.topic))];
+      const countries = ['All', ...new Set(INSPIRATION_SOURCES.map(s => s.country))].sort();
+      const sourceNames = ['All', ...INSPIRATION_SOURCES.map(s => s.name)];
+      const signals = ['All', '🔥 Trending', '⭐ High Signal', '📌 Evergreen'];
+      const q = state.insSearch.trim().toLowerCase();
+
+      const filteredPosts = INSPIRATION_POSTS.filter(p => {
+        if (state.insTopic !== 'All' && p.topic !== state.insTopic) return false;
+        if (state.insCountry !== 'All' && p.country !== state.insCountry) return false;
+        if (state.insSource !== 'All' && p.source !== state.insSource) return false;
+        if (state.insSignal !== 'All' && p.signal !== state.insSignal) return false;
+        if (q && !`${p.title} ${p.source} ${p.country} ${p.topic} ${p.summary} ${p.hook}`.toLowerCase().includes(q)) return false;
+        return true;
+      });
+
+      const filteredSources = INSPIRATION_SOURCES.filter(s => {
+        if (state.insTopic !== 'All' && s.topic !== state.insTopic) return false;
+        if (state.insCountry !== 'All' && s.country !== state.insCountry) return false;
+        if (q && !`${s.name} ${s.country} ${s.topic}`.toLowerCase().includes(q)) return false;
+        return true;
+      });
+
+      document.getElementById('mainContent').innerHTML = `
+        <div class="space-y-5">
+          <!-- Tabs & Filters -->
+          <div class="p-4 rounded-2xl bg-white dark:bg-[#0f172a] border border-slate-200 dark:border-slate-800 space-y-3 shadow-xs">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div class="inline-flex rounded-xl p-1 bg-slate-100 dark:bg-slate-800 self-start">
+                <button onclick="state.insTab='posts'; renderInspirationsView();" class="px-3.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${state.insTab === 'posts' ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs' : 'text-slate-500'}">Popular Posts (${filteredPosts.length})</button>
+                <button onclick="state.insTab='sources'; renderInspirationsView();" class="px-3.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${state.insTab === 'sources' ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs' : 'text-slate-500'}">All ${INSPIRATION_SOURCES.length} Sources (${filteredSources.length})</button>
+              </div>
+              <input type="search" value="${esc(state.insSearch)}" oninput="state.insSearch=this.value; renderInspirationsView();" placeholder="Search topics, sources, countries..." class="w-full sm:w-72 px-3.5 py-2 text-xs rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 focus:border-[#0f766e] focus:outline-none" />
+            </div>
+
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
+              <select onchange="state.insTopic=this.value; renderInspirationsView();" class="px-3 py-2 text-xs font-semibold rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+                ${topics.map(t => `<option value="${esc(t)}" ${state.insTopic === t ? 'selected' : ''}>Topic: ${esc(t)}</option>`).join('')}
+              </select>
+              <select onchange="state.insCountry=this.value; renderInspirationsView();" class="px-3 py-2 text-xs font-semibold rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+                ${countries.map(c => `<option value="${esc(c)}" ${state.insCountry === c ? 'selected' : ''}>Country: ${esc(c)}</option>`).join('')}
+              </select>
+              <select onchange="state.insSource=this.value; renderInspirationsView();" class="px-3 py-2 text-xs font-semibold rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+                ${sourceNames.map(s => `<option value="${esc(s)}" ${state.insSource === s ? 'selected' : ''}>Source: ${esc(s)}</option>`).join('')}
+              </select>
+              <select onchange="state.insSignal=this.value; renderInspirationsView();" class="px-3 py-2 text-xs font-semibold rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+                ${signals.map(s => `<option value="${esc(s)}" ${state.insSignal === s ? 'selected' : ''}>Signal: ${esc(s)}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+
+          ${state.insTab === 'posts' ? `
+            <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+              ${filteredPosts.map(p => `
+                <article class="p-5 rounded-2xl bg-white dark:bg-[#0f172a] border border-slate-200 dark:border-slate-800 hover:border-[#0f766e]/60 shadow-xs flex flex-col justify-between gap-4">
+                  <div class="space-y-2.5">
+                    <div class="flex items-center justify-between gap-2 flex-wrap">
+                      <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-amber-50 text-[#c2410c] dark:bg-amber-950/60 dark:text-[#f59e0b] border border-amber-200 dark:border-amber-800/70">${esc(p.signal)}</span>
+                      <span class="text-[11px] font-semibold text-slate-500">${esc(p.country)}</span>
+                    </div>
+                    <h3 class="text-sm font-extrabold text-slate-900 dark:text-white leading-snug">${esc(p.title)}</h3>
+                    <div class="text-[11px] font-bold text-[#0f766e] dark:text-[#14b8a6]">${esc(p.source)} • ${esc(p.topic)}</div>
+                    <p class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">${esc(p.summary)}</p>
+                    <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-[11px] italic text-slate-700 dark:text-slate-300">“${esc(p.hook)}”</div>
+                  </div>
+                  <div class="flex gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+                    <button onclick="useInspirationAsDraft('${p.id}')" class="flex-1 px-3 py-2 rounded-xl bg-[#0f766e] dark:bg-[#14b8a6] text-white dark:text-slate-950 text-xs font-bold cursor-pointer">Use as Draft</button>
+                    <a href="${esc(p.url)}" target="_blank" rel="noopener noreferrer" class="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-800">Source ↗</a>
+                  </div>
+                </article>
+              `).join('')}
+            </div>
+          ` : `
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
+              ${filteredSources.map(s => `
+                <a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer" class="p-4 rounded-2xl bg-white dark:bg-[#0f172a] border border-slate-200 dark:border-slate-800 hover:border-[#0f766e] transition-colors flex flex-col justify-between gap-2">
+                  <div>
+                    <div class="text-xs font-extrabold text-slate-900 dark:text-white flex items-center justify-between gap-2">
+                      <span class="truncate">${esc(s.name)}</span>
+                      <span class="text-slate-400">↗</span>
+                    </div>
+                    <div class="text-[11px] font-semibold text-[#0f766e] dark:text-[#14b8a6] mt-1">${esc(s.topic)}</div>
+                  </div>
+                  <div class="text-[11px] font-medium text-slate-500">${esc(s.country)}</div>
+                </a>
+              `).join('')}
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    function useInspirationAsDraft(id) {
+      const ins = INSPIRATION_POSTS.find(x => x.id === id);
+      if (!ins) return;
+      const newPost = {
+        id: 'post-' + Date.now(),
+        title: ins.title,
+        category: ins.topic,
+        status: 'Draft',
+        platform: 'Both',
+        scheduledDate: new Date().toISOString().slice(0, 10),
+        scheduledTime: '09:30',
+        publishedAt: null,
+        radarSnoozeUntil: null,
+        radarRefreshed: false,
+        includeFooter: true,
+        imageData: null,
+        xCopy: `${ins.hook}\n\n${ins.summary}\n\nTakeaway for security leaders:`,
+        linkedinCopy: `${ins.hook}\n\n${ins.summary}\n\nThree lessons for CISOs & founders:\n1. \n2. \n3. \n\nSource: ${ins.source} (${ins.country})`,
+        notes: `Inspired by ${ins.source} (${ins.country}): ${ins.url}`
+      };
+      state.posts.unshift(newPost);
+      persistState(true);
+      navigate('posts');
+      openDrawer(newPost.id);
+      showToast('Inspiration saved as Draft');
+    }
+
+    // =========================================================================
+    // VIEW 7: FOOTERS
+    // =========================================================================
+    function renderFootersView() {
+      document.getElementById('mainContent').innerHTML = `
+        <div class="max-w-4xl space-y-6">
+          <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Customize your default X and LinkedIn signature footers. Auto-appended when copying.</p>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div class="p-5 rounded-2xl bg-white dark:bg-[#0f172a] border border-slate-200 dark:border-slate-800 space-y-3 shadow-xs">
+              <div class="flex items-center justify-between">
+                <h2 class="text-sm font-extrabold text-slate-900 dark:text-white">Default X Footer</h2>
+                <button onclick="copyTextToClipboard(state.footers.x); showToast('X footer copied');" class="text-xs font-bold text-[#0f766e] dark:text-[#14b8a6] cursor-pointer">Copy</button>
+              </div>
+              <textarea rows="8" oninput="state.footers.x=this.value; persistState(true);" class="w-full p-3 text-xs leading-relaxed rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700">${esc(state.footers.x)}</textarea>
+            </div>
+            <div class="p-5 rounded-2xl bg-white dark:bg-[#0f172a] border border-slate-200 dark:border-slate-800 space-y-3 shadow-xs">
+              <div class="flex items-center justify-between">
+                <h2 class="text-sm font-extrabold text-slate-900 dark:text-white">Default LinkedIn Footer</h2>
+                <button onclick="copyTextToClipboard(state.footers.linkedin); showToast('LI footer copied');" class="text-xs font-bold text-[#0f766e] dark:text-[#14b8a6] cursor-pointer">Copy</button>
+              </div>
+              <textarea rows="8" oninput="state.footers.linkedin=this.value; persistState(true);" class="w-full p-3 text-xs leading-relaxed rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700">${esc(state.footers.linkedin)}</textarea>
+            </div>
+          </div>
+          <div class="flex justify-end">
+            <button onclick="state.footers={...DEFAULT_FOOTERS}; persistState(true); renderFootersView(); showToast('Defaults restored');" class="px-4 py-2 rounded-xl text-xs font-bold border border-slate-200 dark:border-slate-700 cursor-pointer">Restore Defaults</button>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // VIEW 8: EXPORT & BACKUP (JSON + RFC-4180 CSV IMPORT/EXPORT)
+    // =========================================================================
+    function renderBackupView() {
+      document.getElementById('mainContent').innerHTML = `
+        <div class="max-w-4xl grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="p-5 rounded-2xl bg-white dark:bg-[#0f172a] border border-slate-200 dark:border-slate-800 space-y-3 shadow-xs">
+            <h2 class="text-sm font-extrabold">Export JSON Backup</h2>
+            <p class="text-xs text-slate-500">All ${state.posts.length} posts, ${state.articles.length} articles, footers, and settings.</p>
+            <button onclick="exportJSON()" class="px-4 py-2 rounded-xl bg-[#0f766e] dark:bg-[#14b8a6] text-white dark:text-slate-950 text-xs font-bold cursor-pointer">Download JSON</button>
+          </div>
+          <div class="p-5 rounded-2xl bg-white dark:bg-[#0f172a] border border-slate-200 dark:border-slate-800 space-y-3 shadow-xs">
+            <h2 class="text-sm font-extrabold">Import JSON Backup</h2>
+            <p class="text-xs text-slate-500">Restore a previously exported SignalDesk JSON file.</p>
+            <label class="inline-flex px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-bold cursor-pointer">Choose JSON <input type="file" accept="application/json" onchange="importJSON(event)" class="hidden" /></label>
+          </div>
+          <div class="p-5 rounded-2xl bg-white dark:bg-[#0f172a] border border-slate-200 dark:border-slate-800 space-y-3 shadow-xs">
+            <h2 class="text-sm font-extrabold">Export CSV Queue</h2>
+            <p class="text-xs text-slate-500">Spreadsheet-friendly CSV with X/LI copy and AST schedule.</p>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="exportCSV()" class="px-4 py-2 rounded-xl bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-xs font-bold cursor-pointer">Download CSV</button>
+              <button onclick="downloadCSVTemplate()" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-bold cursor-pointer">Blank Template</button>
+            </div>
+          </div>
+          <div class="p-5 rounded-2xl bg-white dark:bg-[#0f172a] border border-slate-200 dark:border-slate-800 space-y-3 shadow-xs">
+            <h2 class="text-sm font-extrabold">Import CSV (Merge or Replace)</h2>
+            <p class="text-xs text-slate-500">Supports RFC-4180 multiline quoted cells.</p>
+            <div class="flex flex-wrap items-center gap-2">
+              <select id="csvImportMode" class="px-2.5 py-2 text-xs font-semibold rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+                <option value="merge">Merge (Append)</option>
+                <option value="replace">Replace All</option>
+              </select>
+              <label class="inline-flex px-4 py-2 rounded-xl border border-[#0f766e] text-[#0f766e] dark:text-[#14b8a6] text-xs font-bold cursor-pointer">Choose CSV <input type="file" accept=".csv,text/csv" onchange="importCSV(event)" class="hidden" /></label>
+            </div>
+          </div>
+          <div class="sm:col-span-2 p-5 rounded-2xl bg-white dark:bg-[#0f172a] border border-rose-200 dark:border-rose-900/60 flex items-center justify-between gap-3 shadow-xs">
+            <div>
+              <h2 class="text-sm font-extrabold text-rose-700 dark:text-rose-400">Reset Sample Data</h2>
+              <p class="text-xs text-slate-500">Restore starter posts (including 2 evergreen posts dated 75d & 100d ago) and 3 flagship articles.</p>
+            </div>
+            <button onclick="openConfirm('Reset data?', 'Overwrite current posts and articles with starter data?', resetAllData)" class="px-4 py-2 rounded-xl bg-[#c2410c] text-white text-xs font-bold cursor-pointer">Reset</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function resetAllData() {
+      state.posts = structuredClone(STARTER_POSTS);
+      state.articles = structuredClone(STARTER_ARTICLES);
+      state.footers = { ...DEFAULT_FOOTERS };
+      persistState(true);
+      renderView();
+      showToast('Sample data restored');
+    }
+
+    function downloadFile(name, content, mime) {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([content], { type: mime }));
+      a.download = name;
+      a.click();
+    }
+
+    function exportJSON() {
+      downloadFile(`signaldesk-v13-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify({ posts: state.posts, articles: state.articles, footers: state.footers, profile: state.profile }, null, 2), 'application/json');
+      showToast('JSON exported');
+    }
+
+    function importJSON(e) {
+      const f = e.target.files?.[0]; if (!f) return;
+      const r = new FileReader();
+      r.onload = () => {
+        try {
+          const p = JSON.parse(String(r.result));
+          if (Array.isArray(p.posts)) state.posts = p.posts;
+          if (Array.isArray(p.articles)) state.articles = p.articles;
+          if (p.footers) state.footers = { ...DEFAULT_FOOTERS, ...p.footers };
+          persistState(true); renderBackupView(); showToast('JSON imported');
+        } catch { showToast('Invalid JSON file', 'error'); }
+      };
+      r.readAsText(f);
+    }
+
+    function csvCell(v) { return `"${String(v ?? '').replace(/"/g, '""')}"`; }
+
+    function exportCSV() {
+      const headers = ['Title', 'Category', 'Status', 'Platform', 'ScheduledDate', 'ScheduledTimeAST', 'XCopy', 'LinkedInCopy', 'Notes'];
+      const rows = state.posts.map(p => [p.title, p.category, p.status, p.platform, p.scheduledDate, p.scheduledTime, p.xCopy, p.linkedinCopy, p.notes].map(csvCell).join(','));
+      downloadFile(`signaldesk-queue-${new Date().toISOString().slice(0, 10)}.csv`, [headers.join(','), ...rows].join('\n'), 'text/csv;charset=utf-8;');
+      showToast('CSV exported');
+    }
+
+    function downloadCSVTemplate() {
+      downloadFile('signaldesk-template.csv', 'Title,Category,Status,Platform,ScheduledDate,ScheduledTimeAST,XCopy,LinkedInCopy,Notes\n', 'text/csv;charset=utf-8;');
+      showToast('Template downloaded');
+    }
+
+    function parseCSV(text) {
+      const rows = []; let row = [], cell = '', inQ = false;
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i], nx = text[i + 1];
+        if (ch === '"' && inQ && nx === '"') { cell += '"'; i++; }
+        else if (ch === '"') inQ = !inQ;
+        else if (ch === ',' && !inQ) { row.push(cell); cell = ''; }
+        else if ((ch === '\n' || ch === '\r') && !inQ) {
+          if (ch === '\r' && nx === '\n') i++;
+          row.push(cell);
+          if (row.some(c => c.trim() !== '')) rows.push(row);
+          row = []; cell = '';
+        } else cell += ch;
+      }
+      if (cell.length || row.length) { row.push(cell); rows.push(row); }
+      return rows;
+    }
+
+    function importCSV(e) {
+      const f = e.target.files?.[0]; if (!f) return;
+      const mode = document.getElementById('csvImportMode')?.value || 'merge';
+      const r = new FileReader();
+      r.onload = () => {
+        const rows = parseCSV(String(r.result));
+        if (rows.length < 2) return showToast('CSV has no data rows', 'error');
+        const h = rows[0].map(x => x.trim().toLowerCase());
+        const idx = k => h.findIndex(x => x.includes(k));
+        const items = rows.slice(1).map((cols, i) => ({
+          id: `csv-${Date.now()}-${i}`,
+          title: cols[idx('title')] || 'Imported Post',
+          category: cols[idx('category')] || 'AI Risk',
+          status: ['Draft', 'Ready', 'Scheduled', 'Published'].includes(cols[idx('status')]) ? cols[idx('status')] : 'Draft',
+          platform: ['Both', 'X', 'LinkedIn'].includes(cols[idx('platform')]) ? cols[idx('platform')] : 'Both',
+          scheduledDate: cols[idx('date')] || '',
+          scheduledTime: cols[idx('time')] || '09:30',
+          publishedAt: cols[idx('status')] === 'Published' ? new Date().toISOString() : null,
+          includeFooter: true,
+          imageData: null,
+          xCopy: cols[idx('xcopy')] || '',
+          linkedinCopy: cols[idx('linkedin')] || '',
+          notes: cols[idx('notes')] || ''
+        }));
+        state.posts = mode === 'replace' ? items : [...items, ...state.posts];
+        persistState(true); renderBackupView(); showToast(`Imported ${items.length} posts (${mode})`);
+      };
+      r.readAsText(f);
+    }
+
+    // =========================================================================
+    // VIEW 9: PROFILE & SETTINGS
+    // =========================================================================
+    function renderSettingsView() {
+      const pr = state.profile;
+      document.getElementById('mainContent').innerHTML = `
+        <div class="max-w-3xl space-y-5">
+          <div class="p-5 rounded-2xl bg-white dark:bg-[#0f172a] border border-slate-200 dark:border-slate-800 space-y-4 shadow-xs">
+            <h2 class="text-sm font-extrabold">Profile Identity</h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div><label class="text-xs font-semibold block mb-1">Full Name</label><input id="pfName" value="${esc(pr.name)}" class="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700" /></div>
+              <div><label class="text-xs font-semibold block mb-1">Handle</label><input id="pfHandle" value="${esc(pr.handle)}" class="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700" /></div>
+              <div><label class="text-xs font-semibold block mb-1">Role / Bio</label><input id="pfRole" value="${esc(pr.role)}" class="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700" /></div>
+              <div><label class="text-xs font-semibold block mb-1">Email</label><input id="pfEmail" value="${esc(pr.email)}" class="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700" /></div>
+            </div>
+            <div class="flex items-center justify-between pt-2">
+              <label class="inline-flex items-center gap-2 text-xs font-semibold cursor-pointer">
+                <input id="pfReqLogin" type="checkbox" ${pr.requireLogin ? 'checked' : ''} class="accent-[#0f766e]" />
+                Require login screen on reload
+              </label>
+              <button onclick="saveProfileSettings()" class="px-4 py-2 rounded-xl bg-[#0f766e] dark:bg-[#14b8a6] text-white dark:text-slate-950 text-xs font-bold cursor-pointer">Save Profile</button>
+            </div>
+          </div>
+
+          <div class="p-5 rounded-2xl bg-white dark:bg-[#0f172a] border border-slate-200 dark:border-slate-800 space-y-3 shadow-xs">
+            <h2 class="text-sm font-extrabold">Change Password</h2>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <input id="pwCur" type="password" placeholder="Current password" class="px-3 py-2 text-xs rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700" />
+              <input id="pwNew" type="password" placeholder="New password (min 6)" class="px-3 py-2 text-xs rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700" />
+              <button onclick="changePassword()" class="px-4 py-2 rounded-xl bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-xs font-bold cursor-pointer">Update Password</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function saveProfileSettings() {
+      state.profile.name = document.getElementById('pfName').value.trim() || 'Abdus Saboor';
+      state.profile.handle = document.getElementById('pfHandle').value.trim() || '@abdussaboor';
+      state.profile.role = document.getElementById('pfRole').value.trim();
+      state.profile.email = document.getElementById('pfEmail').value.trim();
+      state.profile.requireLogin = document.getElementById('pfReqLogin').checked;
+      updateSidebarIdentity();
+      persistState(true);
+      showToast('Profile settings saved');
+    }
+
+    function changePassword() {
+      const cur = document.getElementById('pwCur').value;
+      const nw = document.getElementById('pwNew').value;
+      if (cur !== state.profile.passwordHash) return showToast('Current password is incorrect', 'error');
+      if (nw.length < 6) return showToast('New password must be at least 6 characters', 'error');
+      state.profile.passwordHash = nw;
+      persistState(true);
+      document.getElementById('pwCur').value = '';
+      document.getElementById('pwNew').value = '';
+      showToast('Password updated');
+    }
+
+    // =========================================================================
+    // SLIDE-OVER EDITOR DRAWER & IMAGE HANDLING
+    // =========================================================================
+    function populateCategoryDropdown(selected) {
+      const sel = document.getElementById('edCategory');
+      let allKnown = [];
+      let html = CATEGORY_GROUPS.map(g => {
+        allKnown.push(...g.items);
+        return `<optgroup label="${esc(g.label)}">${g.items.map(it => `<option value="${esc(it)}">${esc(it)}</option>`).join('')}</optgroup>`;
+      }).join('');
+      html += `<option value="__custom__">+ Custom Tag...</option>`;
+      sel.innerHTML = html;
+
+      const customInp = document.getElementById('edCustomCategory');
+      if (selected && !allKnown.includes(selected)) {
+        sel.value = '__custom__';
+        customInp.classList.remove('hidden');
+        customInp.value = selected;
+      } else {
+        sel.value = selected || 'AI Risk';
+        customInp.classList.add('hidden');
+      }
+    }
+
+    function handleCategoryChange(val) {
+      const customInp = document.getElementById('edCustomCategory');
+      if (val === '__custom__') {
+        customInp.classList.remove('hidden');
+        customInp.focus();
+      } else {
+        customInp.classList.add('hidden');
+        updateActiveField('category', val);
+      }
+    }
+
+    function createNewPost() {
+      const p = {
+        id: 'post-' + Date.now(),
+        title: 'Untitled Post',
+        category: 'AI Risk',
+        status: 'Draft',
+        platform: 'Both',
+        scheduledDate: new Date().toISOString().slice(0, 10),
+        scheduledTime: '09:30',
+        publishedAt: null,
+        radarSnoozeUntil: null,
+        radarRefreshed: false,
+        includeFooter: true,
+        imageData: null,
+        xCopy: '',
+        linkedinCopy: '',
+        notes: ''
+      };
+      state.posts.unshift(p);
+      persistState(true);
+      renderView();
+      openDrawer(p.id);
+    }
+
+    function openDrawer(id) {
+      const p = state.posts.find(x => x.id === id);
+      if (!p) return;
+      state.activePostId = id;
+      document.getElementById('edTitle').value = p.title || '';
+      populateCategoryDropdown(p.category);
+      document.getElementById('edStatus').value = p.status || 'Draft';
+      document.getElementById('edPlatform').value = p.platform || 'Both';
+      document.getElementById('edDate').value = p.scheduledDate || '';
+      document.getElementById('edTime').value = p.scheduledTime || '';
+      document.getElementById('edXCopy').value = p.xCopy || '';
+      document.getElementById('edLiCopy').value = p.linkedinCopy || '';
+      document.getElementById('edNotes').value = p.notes || '';
+      document.getElementById('edIncludeFooter').checked = p.includeFooter !== false;
+      syncDrawerDoneUI(p);
+      syncDrawerImageUI(p);
+      document.getElementById('drawerOverlay').classList.remove('hidden');
+      updatePreviewAndCounts();
+    }
+
+    function closeDrawer() {
+      document.getElementById('drawerOverlay').classList.add('hidden');
+      state.activePostId = null;
+      renderView();
+    }
+
+    function syncDrawerDoneUI(p) {
+      const isDone = p.status === 'Published';
+      document.getElementById('drawerDoneTag').classList.toggle('hidden', !isDone);
+      document.getElementById('drawerDoneBtn').textContent = isDone ? 'Undo Done' : '✓ Done';
+    }
+
+    function syncDrawerImageUI(p) {
+      const has = !!p.imageData;
+      document.getElementById('edImagePreviewWrap').classList.toggle('hidden', !has);
+      document.getElementById('removeImgBtn').classList.toggle('hidden', !has);
+      if (has) document.getElementById('edImagePreview').src = p.imageData;
+      document.getElementById('prevImgWrap').classList.toggle('hidden', !has);
+      if (has) document.getElementById('prevImg').src = p.imageData;
+    }
+
+    function compressAndAttachImage(file) {
+      if (!file || !file.type.startsWith('image/')) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        const img = new Image();
+        img.onload = () => {
+          const maxW = 900;
+          const scale = Math.min(1, maxW / img.width);
+          const canvas = document.createElement('canvas');
+          canvas.width = img.width * scale;
+          canvas.height = img.height * scale;
+          canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.8);
+          const p = state.posts.find(x => x.id === state.activePostId);
+          if (p) {
+            p.imageData = dataUrl;
+            persistState(true);
+            syncDrawerImageUI(p);
+            showToast('Image attached');
+          }
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function handleImageFileInput(e) { compressAndAttachImage(e.target.files?.[0]); }
+    function handleImageDrop(e) {
+      e.preventDefault();
+      e.currentTarget.classList.remove('border-[#0f766e]');
+      compressAndAttachImage(e.dataTransfer?.files?.[0]);
+    }
+    function removeActiveImage() {
+      const p = state.posts.find(x => x.id === state.activePostId);
+      if (!p) return;
+      p.imageData = null;
+      persistState(true);
+      syncDrawerImageUI(p);
+      showToast('Image removed');
+    }
+
+    function toggleDoneActive() { if (state.activePostId) toggleDonePost(state.activePostId); }
+
+    function updateActiveField(field, value) {
+      const p = state.posts.find(x => x.id === state.activePostId);
+      if (!p) return;
+      p[field] = value;
+      persistState(true);
+      updatePreviewAndCounts();
+    }
+
+    function updateActiveStatus(val) {
+      const p = state.posts.find(x => x.id === state.activePostId);
+      if (!p) return;
+      p.status = val;
+      if (val === 'Published' && !p.publishedAt) p.publishedAt = new Date().toISOString();
+      persistState(true);
+      syncDrawerDoneUI(p);
+    }
+
+    function saveActivePostExplicit() {
+      persistState(true);
+      showToast('Post saved locally');
+    }
+
+    function setPreviewTab(tab) {
+      state.previewTab = tab;
+      updatePreviewAndCounts();
+    }
+
+    function updatePreviewAndCounts() {
+      const p = state.posts.find(x => x.id === state.activePostId);
+      if (!p) return;
+      document.getElementById('edXCount').textContent = `${(p.xCopy || '').length} chars`;
+      document.getElementById('edLiCount').textContent = `${(p.linkedinCopy || '').length} chars`;
+      const isX = state.previewTab === 'x';
+      document.getElementById('prevTabX').className = isX
+        ? 'flex-1 py-2.5 text-xs font-bold border-b-2 border-[#0f766e] text-[#0f766e] dark:text-[#14b8a6] cursor-pointer'
+        : 'flex-1 py-2.5 text-xs font-bold text-slate-500 border-b border-transparent cursor-pointer';
+      document.getElementById('prevTabLi').className = !isX
+        ? 'flex-1 py-2.5 text-xs font-bold border-b-2 border-[#0f766e] text-[#0f766e] dark:text-[#14b8a6] cursor-pointer'
+        : 'flex-1 py-2.5 text-xs font-bold text-slate-500 border-b border-transparent cursor-pointer';
+      document.getElementById('prevName').textContent = state.profile.name;
+      document.getElementById('prevHandle').textContent = `${state.profile.handle} • ${state.profile.role}`;
+      document.getElementById('prevBody').textContent = getComposedCopy(p, isX ? 'x' : 'linkedin') || 'Start typing to preview...';
+    }
+
+    function duplicateActivePost() {
+      const p = state.posts.find(x => x.id === state.activePostId);
+      if (!p) return;
+      const copy = { ...structuredClone(p), id: 'post-' + Date.now(), title: `${p.title} (Copy)`, status: 'Draft', publishedAt: null };
+      state.posts.unshift(copy);
+      persistState(true);
+      openDrawer(copy.id);
+      showToast('Post duplicated');
+    }
+
+    function deleteActivePost() {
+      const p = state.posts.find(x => x.id === state.activePostId);
+      if (!p) return;
+      openConfirm('Delete post?', `Delete "${p.title}"? This cannot be undone.`, () => {
+        state.posts = state.posts.filter(x => x.id !== p.id);
+        persistState(true);
+        closeDrawer();
+        showToast('Post deleted');
+      });
+    }
+
+    function openConfirm(title, msg, onOk) {
+      document.getElementById('confirmTitle').textContent = title;
+      document.getElementById('confirmMessage').textContent = msg;
+      confirmCallback = onOk;
+      const m = document.getElementById('confirmModal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+    function closeConfirm() {
+      const m = document.getElementById('confirmModal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+      confirmCallback = null;
+    }
+    document.getElementById('confirmOkBtn').addEventListener('click', () => {
+      if (typeof confirmCallback === 'function') confirmCallback();
+      closeConfirm();
+    });
+
+    // Global keyboard shortcuts & clipboard image paste
+    document.addEventListener('keydown', e => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') {
+        if (!document.getElementById('drawerOverlay').classList.contains('hidden')) {
+          e.preventDefault();
+          saveActivePostExplicit();
+        } else if (state.view === 'articles' && state.activeArticleId) {
+          e.preventDefault();
+          saveActiveArticleExplicit();
+        }
+      }
+      if (e.key === 'Escape') {
+        if (!document.getElementById('confirmModal').classList.contains('hidden')) closeConfirm();
+        else if (!document.getElementById('drawerOverlay').classList.contains('hidden')) closeDrawer();
+      }
+    });
+
+    document.addEventListener('paste', e => {
+      if (document.getElementById('drawerOverlay').classList.contains('hidden')) return;
+      const items = e.clipboardData?.items || [];
+      for (const item of items) {
+        if (item.type.startsWith('image/')) {
+          compressAndAttachImage(item.getAsFile());
+          break;
+        }
+      }
+    });
+
+    // INIT
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      navigate('dashboard');
+    });
+  </script>
+</body>
+</html>
